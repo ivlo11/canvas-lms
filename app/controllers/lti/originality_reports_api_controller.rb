@@ -108,12 +108,12 @@ module Lti
   #            "example": "1",
   #            "type": "integer"
   #         },
-  #         "created_at": { "type": "string" },
+  #         "created_at": { "type": "datetime" },
   #         "error_message": { "type": ["string", "null"] },
   #         "link_id": { "type": ["string", "null"] },
   #         "originality_report_lti_url": { "type": ["string", "null"] },
   #         "submission_id": { "type": "integer" },
-  #         "updated_at": { "type": "string" },
+  #         "updated_at": { "type": "datetime" },
   #         "workflow_state": { "type": "string" }
   #       }
   #     }

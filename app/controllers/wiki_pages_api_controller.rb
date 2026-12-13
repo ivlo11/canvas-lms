@@ -128,9 +128,9 @@
 #           "type": "object"
 #          },
 #         "html_url": { "type": "string" },
-#         "todo_date": { "type": ["string", "null"] },
+#         "todo_date": { "type": ["datetime", "null"] },
 #         "assignment": { "type": "object" },
-#         "estimated_duration": { "type": "object" },
+#         "estimated_duration": { "$ref": "EstimatedDuration" },
 #         "block_editor_data": { "type": "object" }
 #       }
 #     }

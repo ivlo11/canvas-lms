@@ -34,7 +34,7 @@
 #         },
 #         "folder_id": {
 #           "example": 4207,
-#           "type": "integer"
+#           "type": ["integer", "null"]
 #         },
 #         "display_name": {
 #           "example": "file.txt",
@@ -67,7 +67,7 @@
 #         },
 #         "unlock_at": {
 #           "example": "2012-07-07T14:58:50Z",
-#           "type": "datetime"
+#           "type": ["datetime", "null"]
 #         },
 #         "locked": {
 #           "example": false,
@@ -79,7 +79,7 @@
 #         },
 #         "lock_at": {
 #           "example": "2012-07-20T14:58:50Z",
-#           "type": "datetime"
+#           "type": ["datetime", "null"]
 #         },
 #         "hidden_for_user": {
 #           "example": false,
@@ -91,7 +91,7 @@
 #           "description": "Changes who can access the file. Valid options are 'inherit' (the default), 'course', 'institution', and 'public'. Only valid in course endpoints."
 #         },
 #         "thumbnail_url": {
-#           "type": "string"
+#           "type": ["string", "null"]
 #         },
 #         "modified_at": {
 #           "example": "2012-07-06T14:58:50Z",
@@ -103,7 +103,7 @@
 #           "description": "simplified content-type mapping"
 #         },
 #         "media_entry_id": {
-#           "type": "string",
+#           "type": ["string", "null"],
 #           "example": "m-3z31gfpPf129dD3sSDF85SwSDFnwe",
 #           "description": "identifier for file in third-party transcoding service"
 #         },
@@ -126,7 +126,7 @@
 #         "upload_status": { "type": "string" },
 #         "instfs_uuid": {},
 #         "usage_rights": { "type": ["object", "null"] },
-#         "user": { "type": "object" },
+#         "user": { "$ref": "UserDisplay" },
 #         "uuid": { "type": "string" },
 #         "canvadoc_session_url": { "type": ["string", "null"] },
 #         "is_master_course_child_content": { "type": "boolean" },

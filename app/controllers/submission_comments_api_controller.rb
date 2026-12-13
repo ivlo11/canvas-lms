@@ -26,7 +26,7 @@
 #       "id": "SubmissionCommentsCreateFileResponse",
 #       "properties": {
 #         "file_param": { "type": "string" },
-#         "progress": { "type": "object" },
+#         "progress": { "$ref": "Progress" },
 #         "upload_params": { "type": "object" },
 #         "upload_url": { "type": "string" }
 #       }

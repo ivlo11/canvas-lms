@@ -113,7 +113,7 @@
 #         "example": "Fixed spelling in question 3 of midterm exam",
 #         "type": ["string", "null"]
 #       },
-#       "user": { "type": "object" }
+#       "user": { "$ref": "UserDisplay" }
 #     }
 #   }
 #
@@ -230,7 +230,7 @@
 #      },
 #      "blueprint_course": {
 #        "description": "The blueprint course subscribed to",
-#        "type": "object",
+#        "$ref": "Course",
 #        "example": {
 #          "id": 2,
 #          "name": "Biology 100 Blueprint",

@@ -100,12 +100,12 @@ module Lti
   #         "created_at": {
   #           "description": "Timestamp of the object's creation",
   #           "example": "2024-01-01T00:00:00Z",
-  #           "type": "string"
+  #           "type": "datetime"
   #         },
   #         "updated_at": {
   #           "description": "Timestamp of the object's last update",
   #           "example": "2024-01-01T00:00:00Z",
-  #           "type": "string"
+  #           "type": "datetime"
   #         },
   #         "created_by": {
   #           "description": "The user that created this object. Not always present.",

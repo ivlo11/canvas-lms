@@ -92,7 +92,7 @@
 #           "example": "{\"upload_url\"=>\"\", \"message\"=>\"file exceeded quota\", \"upload_params\"=>{}}",
 #           "type": ["object", "string"]
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "migration_issues_count": { "type": "integer" },
 #         "audit_info": { "type": "object" },
 #         "settings": { "type": "object" }

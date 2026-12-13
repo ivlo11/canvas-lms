@@ -35,7 +35,7 @@
 #           "example": { "name": "LTI 1.3 Tool" },
 #           "type": "object"
 #         },
-#         "developer_key": { "type": "object" },
+#         "developer_key": { "$ref": "DeveloperKey" },
 #         "tool_configuration": { "type": "object" },
 #         "warning_message": { "type": "array" }
 #       }

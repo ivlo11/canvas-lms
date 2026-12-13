@@ -92,7 +92,7 @@
 #           "$ref": "OutcomeRollupScoreLinks"
 #         },
 #         "hide_points": { "type": "boolean" },
-#         "submitted_at": { "type": ["string", "null"] },
+#         "submitted_at": { "type": ["datetime", "null"] },
 #         "title": { "type": ["string", "null"] }
 #       }
 #     }

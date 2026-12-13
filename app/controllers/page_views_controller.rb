@@ -129,7 +129,7 @@
 #           "example": {"user": 1234, "account": 1234}
 #         },
 #         "summarized": { "type": ["boolean", "null"] },
-#         "updated_at": { "type": "string" }
+#         "updated_at": { "type": "datetime" }
 #       }
 #     }
 #

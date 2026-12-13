@@ -95,18 +95,18 @@
 #         },
 #         "allows_multiple_memberships": { "type": "boolean" },
 #         "course_id": { "type": "integer" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "is_member": { "type": "boolean" },
 #         "protected": { "type": "boolean" },
 #         "self_signup_end_at": {},
 #         "groups_count": { "type": "integer" },
 #         "unassigned_users_count": { "type": "integer" },
 #         "context_id": { "type": "integer" },
-#         "deleted_at": { "type": ["string", "null"] },
+#         "deleted_at": { "type": ["datetime", "null"] },
 #         "root_account_id": { "type": "integer" },
 #         "sis_batch_id": { "type": ["integer", "null"] },
 #         "sis_source_id": { "type": ["string", "null"] },
-#         "updated_at": { "type": "string" }
+#         "updated_at": { "type": "datetime" }
 #       }
 #     }
 #

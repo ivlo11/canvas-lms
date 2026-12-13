@@ -56,9 +56,9 @@
 #           "example": "some title",
 #           "type": ["string", "null"]
 #         },
-#         "created_at": { "type": ["string", "null"] },
+#         "created_at": { "type": ["datetime", "null"] },
 #         "root_account_id": { "type": ["integer", "null"] },
-#         "updated_at": { "type": ["string", "null"] }
+#         "updated_at": { "type": ["datetime", "null"] }
 #       }
 #     }
 #

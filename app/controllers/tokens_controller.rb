@@ -37,7 +37,7 @@
 #         "app_name": { "type": ["string", "null"], "description": "If the token was created by an OAuth application, this is the name of that application. Otherwise, null." },
 #         "can_manually_regenerate": { "type": "boolean", "description": "Whether the current user can manually regenerate this token." },
 #         "last_used_at": {},
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "visible_token": { "type": ["string", "null"] }
 #       }
 #     }

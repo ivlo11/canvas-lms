@@ -64,12 +64,12 @@
 #         "created_at": {
 #           "description": "Timestamp of the tool's creation",
 #           "example": "2037-07-21T13:29:31Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "updated_at": {
 #           "description": "Timestamp of the tool's last update",
 #           "example": "2037-07-28T19:38:31Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "privacy_level": {
 #           "description": "How much user information to send to the external tool",
@@ -590,19 +590,19 @@
 #           "type": "integer"
 #         },
 #         "duration": {
-#           "description": "The estimated duration in ISO 8601 format",
-#           "example": "PT30M",
-#           "type": "string"
+#           "description": "The estimated duration in seconds",
+#           "example": 1800,
+#           "type": "integer"
 #         },
 #         "created_at": {
 #           "description": "Timestamp of when the estimated duration was created",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "updated_at": {
 #           "description": "Timestamp of when the estimated duration was last updated",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         }
 #       }
 #     }

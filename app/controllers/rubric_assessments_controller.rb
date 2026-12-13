@@ -33,7 +33,7 @@
 #         "assessment_type": { "type": "string" },
 #         "assessor_id": { "type": "integer" },
 #         "assessor_name": { "type": "string" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "data": { "type": ["array", "null"], "items": { "type": "object" } },
 #         "hide_points": { "type": "boolean" },
 #         "id": { "type": "integer" },
@@ -41,11 +41,11 @@
 #         "related_group_submissions_and_assessments": { "type": "array", "items": { "type": "object" } },
 #         "root_account_id": { "type": "integer" },
 #         "rubric_assessment_imports_id": {},
-#         "rubric_association": { "type": "object" },
+#         "rubric_association": { "$ref": "RubricAssociation" },
 #         "rubric_association_id": { "type": "integer" },
 #         "rubric_id": { "type": "integer" },
 #         "score": {},
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_id": { "type": "integer" }
 #       }
 #     }
@@ -62,7 +62,7 @@
 #         "assessment_type": { "type": "string" },
 #         "assessor_id": { "type": "integer" },
 #         "assessor_name": { "type": "string" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "data": { "type": ["array", "null"], "items": { "type": "object" } },
 #         "hide_points": { "type": "boolean" },
 #         "id": { "type": "integer" },
@@ -70,11 +70,11 @@
 #         "related_group_submissions_and_assessments": { "type": "array", "items": { "type": "object" } },
 #         "root_account_id": { "type": "integer" },
 #         "rubric_assessment_imports_id": {},
-#         "rubric_association": { "type": "object" },
+#         "rubric_association": { "$ref": "RubricAssociation" },
 #         "rubric_association_id": { "type": "integer" },
 #         "rubric_id": { "type": "integer" },
 #         "score": {},
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_id": { "type": "integer" }
 #       }
 #     }

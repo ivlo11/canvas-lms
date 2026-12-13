@@ -385,10 +385,10 @@
 #         },
 #         "change_threshold": { "type": ["integer", "null"] },
 #         "diff_row_count_threshold": { "type": ["integer", "null"] },
-#         "diffed_csv_attachments": { "type": "array", "items": { "type": "object" } },
+#         "diffed_csv_attachments": { "type": "array", "items": { "$ref": "File" } },
 #         "diffing_drop_status": { "type": ["string", "null"] },
 #         "diffing_user_remove_status": {},
-#         "started_at": { "type": ["string", "null"] },
+#         "started_at": { "type": ["datetime", "null"] },
 #         "update_sis_id_if_login_claimed": { "type": ["boolean", "null"] },
 #         "pre_attachment": { "type": "object" }
 #       }

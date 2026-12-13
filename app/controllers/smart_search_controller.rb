@@ -58,7 +58,7 @@
 #           "type": "number"
 #         },
 #         "due_date": { "type": "string" },
-#         "modules": { "type": "array", "items": { "type": "object" } },
+#         "modules": { "type": "array", "items": { "$ref": "Module" } },
 #         "published": { "type": "boolean" },
 #         "readable_type": { "type": "string" },
 #         "relevance": { "type": "integer" }

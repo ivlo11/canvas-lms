@@ -149,9 +149,9 @@
 #           "description": "The ID of this conference's context.",
 #           "type": "integer"
 #         },
-#         "end_at": { "type": ["string", "null"] },
+#         "end_at": { "type": ["datetime", "null"] },
 #         "has_calendar_event": { "type": "integer" },
-#         "start_at": { "type": ["string", "null"] }
+#         "start_at": { "type": ["datetime", "null"] }
 #       }
 #     }
 #

@@ -3042,10 +3042,6 @@
   field: data
   reason: notation
 - kind: type_conflict
-  model: Assignment
-  field: submission
-  reason: notation
-- kind: type_conflict
   model: OutcomeImport
   field: processing_errors[]
   reason: notation
@@ -3490,6 +3486,54 @@
   field: locale
   reason: unverifiable
 - kind: unseen_field
+  model: CourseEnrollment
+  field: current_period_override_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: current_period_override_score
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: current_period_unposted_current_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: current_period_unposted_current_score
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: current_period_unposted_final_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: current_period_unposted_final_score
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: override_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: override_score
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: unposted_current_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: unposted_current_score
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: unposted_final_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseEnrollment
+  field: unposted_final_score
+  reason: unverifiable
+- kind: unseen_field
   model: CourseEventLink
   field: copied_from
   reason: unverifiable
@@ -3656,10 +3700,6 @@
 - kind: unseen_field
   model: LineItem
   field: https://canvas.instructure.com/lti/submission_type
-  reason: unverifiable
-- kind: unseen_field
-  model: Lti_LaunchDefinition
-  field: context_name
   reason: unverifiable
 - kind: unseen_field
   model: Lti_LaunchSettings
@@ -3906,14 +3946,6 @@
   field: learning_outcome_id
   reason: unverifiable
 - kind: unseen_field
-  model: RubricCriterion
-  field: criterion_use_range
-  reason: unverifiable
-- kind: unseen_field
-  model: RubricCriterion
-  field: long_description
-  reason: unverifiable
-- kind: unseen_field
   model: RubricUsedLocation
   field: concluded?
   reason: unverifiable
@@ -4069,3 +4101,78 @@
   field: workflow_state
   observed: created
   reason: not_returned
+- kind: string_should_be_datetime
+  model: Result
+  field: assessed_at
+  reason: unverifiable
+- kind: nullable_field
+  action: rubrics#create
+  model: Rubric
+  reason: notation
+- kind: untyped_object
+  model: AccountReportsAvailableReportsResponse
+  field: last_run
+  reason: notation
+- kind: untyped_object
+  model: AssignmentOverride
+  field: peer_review_dates
+  reason: notation
+- kind: untyped_object
+  model: ContentShare
+  field: sender
+  reason: notation
+- kind: untyped_object
+  model: Course
+  field: accessibility_course_statistic
+  reason: notation
+- kind: untyped_object
+  model: CourseEvent
+  field: event_data
+  reason: notation
+- kind: untyped_object
+  model: CoursesCreateFileResponse
+  field: progress
+  reason: notation
+- kind: untyped_object
+  model: DiscussionTopic
+  field: author
+  reason: notation
+- kind: untyped_object
+  model: File
+  field: usage_rights
+  reason: notation
+- kind: untyped_object
+  model: GradingPeriod
+  field: permissions
+  reason: notation
+- kind: untyped_object
+  model: GradingPeriodSets
+  field: permissions
+  reason: notation
+- kind: untyped_object
+  model: Group
+  field: group_category
+  reason: notation
+- kind: untyped_object
+  model: Lti_LaunchDefinition
+  field: placements
+  reason: notation
+- kind: untyped_object
+  model: MasteryDistributionResponse
+  field: students
+  reason: notation
+- kind: untyped_object
+  model: QuizzesQuizSubmissionFilesCreateResponse
+  field: attachments
+  reason: notation
+- kind: untyped_object
+  model: SisImport
+  field: pre_attachment
+  reason: notation
+- kind: untyped_object
+  model: Submission
+  field: peer_review_submission
+  reason: notation
+- kind: untyped_object
+  model: SupportHelpersAssetProcessorSubmissionDetailsResponse
+  reason: internal

@@ -36,7 +36,7 @@ module Lti::IMS
   #       "id": "LtiImsAssetProcessorEulaCreateAcceptanceResponse",
   #       "properties": {
   #         "accepted": { "type": "boolean" },
-  #         "timestamp": { "type": "string" },
+  #         "timestamp": { "type": "datetime" },
   #         "userId": { "type": "string" }
   #       }
   #     }
