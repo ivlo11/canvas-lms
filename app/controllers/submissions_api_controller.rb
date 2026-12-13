@@ -92,7 +92,7 @@
 #           "items": { "$ref": "SubmissionComment" }
 #         },
 #         "submission_type": {
-#           "description": "The types of submission ex: ('online_text_entry'|'online_url'|'online_upload'|'online_quiz'|'media_recording'|'student_annotation')",
+#           "description": "The types of submission ex: ('online_text_entry'|'online_url'|'online_upload'|'online_quiz'|'media_recording'|'student_annotation'|'basic_lti_launch'|'discussion_topic'|'external_tool'|'peer_review')",
 #           "example": "online_text_entry",
 #           "type": ["string", "null"],
 #           "allowableValues": {
@@ -102,7 +102,11 @@
 #               "online_upload",
 #               "online_quiz",
 #               "media_recording",
-#               "student_annotation"
+#               "student_annotation",
+#               "basic_lti_launch",
+#               "discussion_topic",
+#               "external_tool",
+#               "peer_review"
 #             ]
 #           }
 #         },
@@ -177,7 +181,8 @@
 #               "graded",
 #               "submitted",
 #               "unsubmitted",
-#               "pending_review"
+#               "pending_review",
+#               "deleted"
 #             ]
 #           }
 #         },

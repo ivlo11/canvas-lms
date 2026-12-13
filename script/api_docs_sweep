@@ -2,13 +2,18 @@
 # frozen_string_literal: true
 
 # Applies the automatic fixes from script/api_docs_audit's findings to the
-# controller comments, or with --review the review decisions in design D4.
-# Prints what it would change unless --apply is passed.
+# controller comments, or with --review the review decisions in design D4:
+# added enum values, widened number types, and the other review kinds. Findings
+# listed in lib/api_docs_audit/exceptions.yml are left alone. --renames takes a
+# YAML file of models to rename, each a list of { file, from, to }, for names
+# defined twice. Prints what it would change unless --apply is passed.
 #
-#   script/api_docs_sweep [--findings FILE] [--root DIR] [--review] [--apply]
+#   script/api_docs_sweep [--findings FILE] [--root DIR] [--review]
+#                         [--only KIND,KIND] [--renames FILE] [--apply]
 
 require "json"
 require "optparse"
+require "yaml"
 
 root = File.expand_path("..", __dir__)
 Dir[File.join(root, "lib/api_docs_audit/*.rb")].each { |file| require file }
@@ -18,6 +23,8 @@ OptionParser.new do |parser|
   parser.on("--findings FILE", "findings file") { |value| options[:findings] = value }
   parser.on("--root DIR", "tree to edit, such as a scratch copy") { |value| options[:root] = value }
   parser.on("--review", "apply the review decisions instead") { options[:review] = true }
+  parser.on("--only KINDS", Array, "apply only these finding kinds") { |value| options[:only] = value }
+  parser.on("--renames FILE", "rename duplicate models instead") { |value| options[:renames] = value }
   parser.on("--apply", "write the changes") { options[:apply] = true }
 end.parse!
 
@@ -25,9 +32,21 @@ findings = JSON.parse(File.read(options[:findings]), symbolize_names: true)[:fin
   finding[:observed] = finding[:observed].transform_keys(&:to_s) if finding[:observed].is_a?(Hash)
   finding
 end
+exceptions = ApiDocsAudit::Exceptions.load
+findings = findings.reject { |finding| exceptions.listed?(finding) }
+findings = findings.select { |finding| options[:only].include?(finding[:kind]) } if options[:only]
 source = ApiDocsAudit::Source.new(root: options[:root])
 codemod = ApiDocsAudit::Codemod.new(source, ApiDocsAudit::DocsParser.new(source).parse)
-options[:review] ? codemod.apply_review(findings) : codemod.apply_findings(findings)
+if options[:renames]
+  YAML.safe_load_file(options[:renames]).each do |rename|
+    outcome = codemod.rename_model(rename.fetch("file"), rename.fetch("from"), rename.fetch("to"))
+    codemod.result[(outcome == :applied) ? :applied : :skipped] << { kind: "duplicate_model", model: rename["from"], outcome: }
+  end
+elsif options[:review]
+  codemod.apply_review(findings)
+else
+  codemod.apply_findings(findings)
+end
 result = codemod.result
 
 puts "applied: #{result.applied.size}, by kind: #{result.applied.map { |item| item[:kind] }.tally}" # rubocop:disable Rails/Pluck

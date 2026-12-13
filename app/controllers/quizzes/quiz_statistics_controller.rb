@@ -170,7 +170,7 @@
 #         "weight": {
 #           "description": "An integer to determine correctness of the answer. Incorrect answers should be 0, correct answers should 100",
 #           "example": 100,
-#           "type": "integer",
+#           "type": "number",
 #           "format": "int64"
 #         },
 #         "responses": {

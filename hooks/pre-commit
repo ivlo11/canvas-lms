@@ -42,7 +42,7 @@ if [ $(pwd -P) = $CANVAS ]; then
 
   # Opt in with CANVAS_API_DOCS_LINT=1; see doc/api_docs_audit/enforcement.md
   if [[ "$CANVAS_API_DOCS_LINT" == "1" ]] &&
-    git diff --cached --name-only | grep -qE '^(app/controllers|app/serializers|lib/api|lib/api_docs_audit|lib/schemas/docs)/'; then
+    git diff --cached --name-only | grep -qE '^(app/controllers|app/models|app/serializers|db/migrate|lib/api|lib/api_docs_audit|lib/schemas/docs)/'; then
     echo 'Checking API docs against code...'
     if ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.3"))' 2>/dev/null; then
       script/api_docs_lint

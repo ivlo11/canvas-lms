@@ -70,7 +70,7 @@ describe ApiResponseRecorder, type: :request do
       serialized = entry.to_json
       expect(serialized).not_to include("secret-group-name")
       expect(serialized).not_to include(group.id.to_s)
-      expect(entry.keys).to match_array(%i[controller action method status role container api string_ids fields])
+      expect(entry.keys).to match_array(%i[controller action method status role container api string_ids fields values])
     end
 
     it "records nothing about the body of a failed request" do
@@ -82,6 +82,58 @@ describe ApiResponseRecorder, type: :request do
       )
       entry = described_class.entry_for(controller)
       expect(entry).to include(status: 403, role: nil, container: "none", fields: {})
+    end
+  end
+
+  describe "values of documented enum fields" do
+    # Stands in for the documentation: assignment groups document "name" with
+    # allowed values, and nothing else
+    let(:enum_fields) do
+      double(for_action: { "[].name" => %w[documented] }).tap do |fields|
+        allow(fields).to receive(:for_action).with("assignment_groups#index").and_return("[].name" => %w[documented])
+      end
+    end
+
+    before { described_class.enum_fields = enum_fields }
+
+    after { described_class.remove_instance_variable(:@enum_fields) }
+
+    it "records an enum field's value when it looks like an enum value" do
+      course.assignment_groups.create!(name: "not_graded")
+      expect(assignment_groups_request(teacher)[:values]).to eql("[].name" => ["not_graded"])
+    end
+
+    it "records free text in an enum field as its type only" do
+      course.assignment_groups.create!(name: "Free Text With Spaces")
+      entry = assignment_groups_request(teacher)
+      expect(entry[:values]).to eql({})
+      expect(entry[:fields]).to include("[].name" => ["string"])
+      expect(entry.to_json).not_to include("Free Text With Spaces")
+    end
+
+    it "never records a value of a field documented without allowed values" do
+      allow(enum_fields).to receive(:for_action).and_return("[].group_weight" => %w[documented])
+      course.assignment_groups.create!(name: "abc123def456token")
+      entry = assignment_groups_request(teacher)
+      expect(entry[:values]).to eql({})
+      expect(entry.to_json).not_to include("abc123def456token")
+    end
+  end
+
+  describe "values with the controllers' documentation" do
+    before { described_class.remove_instance_variable(:@enum_fields) if described_class.instance_variable_defined?(:@enum_fields) }
+
+    it "records an assignment's grading type, documented with allowed values" do
+      course.assignments.create!(title: "Reading log", grading_type: "not_graded", submission_types: "not_graded")
+      @user = teacher
+      raw_api_call(
+        :get,
+        "/api/v1/courses/#{course.id}/assignments",
+        { controller: "assignments_api", action: "index", format: "json", course_id: course.to_param }
+      )
+      entry = described_class.entry_for(controller)
+      expect(entry[:values]).to include("[].grading_type" => ["not_graded"])
+      expect(entry.to_json).not_to include("Reading log")
     end
   end
 

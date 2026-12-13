@@ -27,7 +27,8 @@ module ApiDocsAudit
   # never match a finding.
   class Exceptions
     PATH = File.expand_path("exceptions.yml", __dir__)
-    REASONS = %w[internal unverifiable notation needs_description].freeze
+    # not_returned: a value the code holds that the API filters out or renames
+    REASONS = %w[internal unverifiable notation not_returned needs_description].freeze
     TODO_REASONS = %w[needs_description].freeze
 
     class Error < StandardError; end

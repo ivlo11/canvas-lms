@@ -9,9 +9,12 @@
 #                         [--routes FILE] [--structure FILE] [--output FILE]
 #                         [--role ROLE]
 #
-# Column types come from a schema-only dump, such as pg_dump --schema-only, and
-# default to db/structure.sql. Exits non-zero when a finding isn't listed in
-# lib/api_docs_audit/exceptions.yml, and lists entries that match nothing.
+# Column types come from a schema-only dump, such as pg_dump --schema-only, by
+# default db/structure.sql, or from db/migrate when there is none. Also checks the enum values the code gives each
+# documented field, integer fields whose column or code makes them floats, and
+# model names defined twice. Exits non-zero when a finding isn't listed in
+# lib/api_docs_audit/exceptions.yml, other than unchecked_enum and
+# unsourced_value notes, and lists entries that match nothing.
 
 require "fileutils"
 require "json"
@@ -73,8 +76,12 @@ end
 
 evidence = ApiDocsAudit::Evidence.load(options[:evidence], routes: ApiDocsAudit::Routes.load(options[:routes]))
 structure = options[:structure]
-columns = (File.exist?(structure) && !File.empty?(structure)) ? ApiDocsAudit::ColumnTypes.new(File.read(structure)) : nil
-warn "no column types: #{structure} is missing or empty" unless columns
+columns = if File.exist?(structure) && !File.empty?(structure)
+            ApiDocsAudit::ColumnTypes.new(File.read(structure))
+          else
+            warn "#{structure} is missing or empty, so column types come from db/migrate"
+            ApiDocsAudit::ColumnTypes.from_migrations(ApiDocsAudit::Source.new(root:))
+          end
 comparison = ApiDocsAudit::Comparison.new(
   docs:,
   evidence:,
@@ -83,6 +90,12 @@ comparison = ApiDocsAudit::Comparison.new(
   paginated_operations: paginated_operations(options[:openapi]),
   paginates:
 ).run
+# Enum values the code gives each documented field (design D3, D4)
+enum_values = ApiDocsAudit::EnumValues.new(docs:, index:, traces:)
+# Integer fields that hold floats, and model names defined twice (D8, D9)
+number_types = ApiDocsAudit::NumberTypes.new(docs:, values: enum_values, columns:)
+all_findings = comparison.findings + enum_values.findings + enum_values.unsourced(comparison.seen_values) +
+               number_types.findings + number_types.duplicates
 
 actions = docs.actions.map do |action|
   trace = traces[action.key] || {}
@@ -102,21 +115,21 @@ end
 summary = {
   actions: actions.size,
   status: actions.map { |action| action[:status] }.tally, # rubocop:disable Rails/Pluck
-  findings: comparison.findings.size,
-  by_kind: comparison.findings.map(&:kind).tally.sort.to_h,
-  by_apply: comparison.findings.map(&:apply).tally.sort.to_h,
-  by_kind_and_evidence: comparison.findings.map { |finding| "#{finding.kind}/#{finding.evidence}" }.tally.sort.to_h
+  findings: all_findings.size,
+  by_kind: all_findings.map(&:kind).tally.sort.to_h,
+  by_apply: all_findings.map(&:apply).tally.sort.to_h,
+  by_kind_and_evidence: all_findings.map { |finding| "#{finding.kind}/#{finding.evidence}" }.tally.sort.to_h
 }
 
 FileUtils.mkdir_p(File.dirname(options[:output]))
-File.write(options[:output], JSON.pretty_generate(docs_ref: options[:docs_ref], summary:, actions:, findings: comparison.findings.map(&:to_h)))
+File.write(options[:output], JSON.pretty_generate(docs_ref: options[:docs_ref], summary:, actions:, findings: all_findings.map(&:to_h)))
 
 puts JSON.pretty_generate(summary)
 puts "findings written to #{options[:output]}"
 
 exceptions = ApiDocsAudit::Exceptions.load
-unlisted = exceptions.unlisted(comparison.findings)
-stale = exceptions.stale(comparison.findings)
+unlisted = exceptions.unlisted(all_findings).reject { |finding| ApiDocsAudit::EnumValues::NOTE_KINDS.include?(finding.kind) }
+stale = exceptions.stale(all_findings)
 puts "#{stale.size} exceptions entries match no finding; remove them:" if stale.any?
 stale.each { |entry| puts "  #{entry.to_json}" }
 puts "#{unlisted.size} findings are not in #{ApiDocsAudit::Exceptions::PATH}:" if unlisted.any?

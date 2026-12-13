@@ -40,7 +40,7 @@
 #         "score": {
 #           "description": "The numeric score",
 #           "example": 90,
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "grade": {
 #           "description": "The grade",

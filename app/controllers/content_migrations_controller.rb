@@ -62,7 +62,7 @@
 #           "type": ["integer", "null"]
 #         },
 #         "workflow_state": {
-#           "description": "Current state of the content migration: pre_processing, pre_processed, running, waiting_for_select, completed, failed",
+#           "description": "Current state of the content migration: pre_processing, pre_processed, running, waiting_for_select, completed, failed, queued",
 #           "example": "running",
 #           "type": "string",
 #           "allowableValues": {
@@ -72,7 +72,8 @@
 #               "running",
 #               "waiting_for_select",
 #               "completed",
-#               "failed"
+#               "failed",
+#               "queued"
 #             ]
 #           }
 #         },

@@ -8,8 +8,8 @@ what the API returns. Each one fails only on findings that
 | Check | Runs | Needs a database | Catches |
 |---|---|---|---|
 | `Lint/ApiDocs` cop | `script/rlint` and the pre-commit hook, on changed controllers; CI on every controller | No | An `@API` action with no `@returns` or with the same `@returns` twice, and `@model` JSON that doesn't parse |
-| `script/api_docs_lint` | CI, and the pre-commit hook when enabled | No | Docs that a change makes disagree with the traced code |
-| Response check | API specs, when `API_DOCS_CHECK` is set | Yes | Fields, types and nulls a spec response has but the docs don't |
+| `script/api_docs_lint` | CI, and the pre-commit hook when enabled | No | Docs that a change makes disagree with the traced code, enum values the code gives a field that its `allowableValues` leave out, integer fields that hold floats, and model names defined twice |
+| Response check | API specs, when `API_DOCS_CHECK` is set | Yes | Fields, types, nulls and enum values a spec response has but the docs don't |
 | `script/api_docs_audit` | Manually | Recorded responses | All of the above, across every action |
 
 ## The cop
@@ -35,10 +35,58 @@ script/api_docs_lint                      # uncommitted changes, against HEAD
 script/api_docs_lint --base origin/master # a branch, against where it's going
 ```
 
+### Enum values
+
+The lint also checks the `allowableValues` of documented response fields. It
+needs no mapping file: each documented enum finds its values by itself.
+
+1. The documented model is matched by name to a Canvas model class, including its
+   ancestors, so `Assignment` also reads `AbstractAssignment`. A documented model
+   with no class is counted as unchecked and doesn't fail.
+2. Values the model declares are used when there are any: the states in its
+   `workflow` block for `workflow_state`, the list or constant in an `inclusion:`
+   validator, and `enum` keys.
+3. Otherwise the lint collects the string literals the code assigns to the field or
+   compares with it, and string arrays in constants whose name contains the field
+   name, such as `API_ALLOWED_SUBMISSION_TYPES`. It looks in the model's files and
+   in the helpers, serializers and controllers behind actions that return the
+   model first, and searches more widely only when they find nothing.
+
+A value the code has and the docs lack is an `undocumented_value` finding. A
+documented value no code or response holds is noted as `unsourced_value` and
+never fails. As for other findings, the lint reports only what the change
+introduces, so a value added upstream names every documented enum it leaves out
+of date.
+
+The generated client rejects a value missing from `allowableValues`, so a gap
+here breaks every client reading that response.
+
+### Number types and model names
+
+The client also rejects `3.0` in a field documented as `integer`, and spec
+fixtures often hold whole numbers, so the lint reports `integer_should_be_number`
+from the schema and the code instead of from responses:
+
+- **Column:** the model's table has a float or decimal column of that name. Column
+  types come from `db/migrate`, read at the head and at the base ref, or from a
+  schema dump given with `--structure`.
+- **Code:** the model's files assign the field a value converted with `to_f`, as
+  `rubric.rb` does for criterion points.
+
+A documented model with no table or class of its name is checked against every
+table with a column of that name, all of which must hold floats, and against
+`to_f` assignments anywhere under `app/models`. Those findings are for review,
+since the name may belong to something else.
+
+The docs keep one definition per `@model` name, so a second definition replaces
+the first wherever it's referenced. The lint reports `duplicate_model` for a name
+defined in two files with different properties. Rename one, with a prefix naming
+its controller's resource, such as `CoursePaceModuleItem`.
+
 The pre-commit hook runs it when `CANVAS_API_DOCS_LINT=1` is set and a staged file
-is under `app/controllers`, `app/serializers`, `lib/api`, `lib/api_docs_audit` or
-`lib/schemas/docs`. It takes about a minute, so it's off by default. Install the
-hook with `script/install_hooks`.
+is under `app/controllers`, `app/models`, `app/serializers`, `db/migrate`,
+`lib/api`, `lib/api_docs_audit` or `lib/schemas/docs`. It takes 20 to 50
+seconds, so it's off by default. Install the hook with `script/install_hooks`.
 
 The `API Docs` GitHub Actions workflow runs the lint and the cop on pull requests
 that touch those paths.
@@ -47,8 +95,9 @@ that touch those paths.
 
 With `API_DOCS_CHECK` set, every successful response an API spec gets through
 `raw_api_call` is compared with the action's documentation. An undocumented field,
-a wrong type, an undocumented null or a wrong container fails the example, naming
-the action and the field.
+a wrong type, an undocumented null, a wrong container, or a value missing from a
+field's `allowableValues` fails the example, naming the action and the field, and
+for a value, the value.
 
 ```sh
 API_DOCS_CHECK=1 bin/rspec spec/apis/v1/conversations_api_spec.rb
@@ -62,7 +111,10 @@ the full audit. Responses requested with string ids aren't checked.
 The full audit needs responses recorded from the whole spec suite, about 3.2 hours
 on one process, so it runs manually.
 
-1. Record spec responses. Records hold key names and type names only.
+1. Record spec responses. Records hold key names and type names only, except for
+   fields documented with `allowableValues`: for those, a value that is a short
+   lowercase word of letters, digits and underscores is kept, so the audit can
+   compare values. Anything else in such a field is recorded as its type.
 
    ```sh
    API_RESPONSE_RECORD=1 bin/rspec spec/apis spec/controllers
@@ -83,10 +135,29 @@ on one process, so it runs manually.
    ```
 
 `--structure` takes a schema-only dump, such as
-`pg_dump --schema-only --no-owner canvas_development`, for column types. The audit
+`pg_dump --schema-only --no-owner canvas_development`, for column types. Without
+it, and with `db/structure.sql` empty, column types come from `db/migrate`. The audit
 writes `tmp/api_docs_audit/findings.json` and exits non-zero when a finding isn't
 in the exceptions file. It also lists entries that no longer match any finding, so
 the file can shrink.
+
+4. Apply the fixes. `script/api_docs_sweep` prints what it would change and writes
+   only with `--apply`. It edits only the value it changes, so layout and
+   descriptions stay, and it skips findings listed in the exceptions file.
+
+   ```sh
+   script/api_docs_sweep --apply                       # automatic fixes
+   script/api_docs_sweep --review --only undocumented_value,integer_should_be_number --apply
+   script/api_docs_sweep --renames tmp/api_docs_audit/renames.yml --apply
+   ```
+
+   `--review` applies decided review findings: an enum value is added to
+   `allowableValues` and to the list in the field's description, and an integer
+   is widened to `number`. `--only` limits it to some kinds. `--renames` takes a
+   YAML list of `{ file, from, to }` and renames a duplicate model's `@model`, its
+   `"id"`, and the `$ref`s, `@returns` and `[Name]` lists in that file.
+   Rename duplicates first and audit again: a duplicate hides the other
+   definition's fields from every check.
 
 ## The exceptions file
 
@@ -96,6 +167,11 @@ Every entry needs a reason:
 - `unverifiable`: no response shows it, only the code or the docs.
 - `notation`: the doc notation can't express it, such as a nullable model reference
   or a response with no body.
+- `not_returned`: a value the code holds that the API never sends, because the
+  response renames it (a course's `created` and `claimed` states, returned as
+  `unpublished`, or a content migration's `exporting`, returned as `running`) or
+  filters it out. Also used for a value collected from another field with the same
+  name, listed with `evidence: mined` so a value a response shows still fails.
 - `needs_description`: a field added from responses that still needs a description.
   These entries are a to-do list and never cover a finding.
 

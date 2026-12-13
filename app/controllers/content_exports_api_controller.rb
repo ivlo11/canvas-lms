@@ -38,13 +38,17 @@
 #           "type": "datetime"
 #         },
 #         "export_type": {
-#           "description": "the type of content migration: 'common_cartridge' or 'qti'",
+#           "description": "the type of content migration: 'common_cartridge', 'qti', 'zip', 'user_data', 'quizzes2' or 'web_zip'",
 #           "example": "common_cartridge",
 #           "type": ["string", "null"],
 #           "allowableValues": {
 #             "values": [
 #               "common_cartridge",
-#               "qti"
+#               "qti",
+#               "zip",
+#               "user_data",
+#               "quizzes2",
+#               "web_zip"
 #             ]
 #           }
 #         },
@@ -72,7 +76,10 @@
 #               "created",
 #               "exporting",
 #               "exported",
-#               "failed"
+#               "failed",
+#               "waiting_for_external_tool",
+#               "deleted",
+#               "exported_for_course_copy"
 #             ]
 #           }
 #         },

@@ -339,4 +339,154 @@ describe ApiDocsAudit::Codemod do
       expect(File.read(File.join(root, path))).to include('"weight": { "description": "How heavy, # of grams", "type": "number" }')
     end
   end
+
+  describe "#add_values (D6)" do
+    let(:path) { "app/controllers/assignments_controller.rb" }
+    let(:controller) do
+      <<~RUBY
+        # @model Assignment
+        #     {
+        #       "id": "Assignment",
+        #       "properties": {
+        #         "grading_type": {
+        #           "description": "The type of grading; one of 'pass_fail', 'points'",
+        #           "type": "string",
+        #           "allowableValues": {
+        #             "values": [
+        #               "pass_fail",
+        #               "points"
+        #             ]
+        #           }
+        #         },
+        #         "submission_type": {
+        #           "description": "The types of submission ex: ('online_url'|'online_upload')",
+        #           "type": "string",
+        #           "allowableValues": { "values": ["online_url", "online_upload"] }
+        #         },
+        #         "editor": {
+        #           "allowableValues": { "values": ["rce", "block_editor"] },
+        #           "description": "May be one of 'rce' or 'block_editor'.",
+        #           "type": "string"
+        #         },
+        #         "visibility": {
+        #           "description": "Allowed values are: public, members, and admins",
+        #           "type": "string",
+        #           "enum": ["public", "members", "admins"]
+        #         },
+        #         "state": {
+        #           "description": "The state",
+        #           "type": "string",
+        #           "allowableValues": { "values": ["active"] }
+        #         }
+        #       }
+        #     }
+        #
+        class AssignmentsController < ApplicationController
+        end
+      RUBY
+    end
+
+    def property(text, field)
+      text[/"#{field}": \{.*?\n#         \}/m]
+    end
+
+    it "adds values one per line, after the description's last listed value" do
+      codemod.add_values("Assignment", "grading_type", %w[not_graded letter_grade])
+      expect(property(codemod.contents(path), "grading_type")).to eql(<<~TEXT.chomp)
+        "grading_type": {
+        #           "description": "The type of grading; one of 'pass_fail', 'points', 'not_graded', 'letter_grade'",
+        #           "type": "string",
+        #           "allowableValues": {
+        #             "values": [
+        #               "pass_fail",
+        #               "points",
+        #               "not_graded",
+        #               "letter_grade"
+        #             ]
+        #           }
+        #         }
+      TEXT
+    end
+
+    it "keeps a one-line list on one line, and the description's separators" do
+      codemod.add_values("Assignment", "submission_type", %w[discussion_topic])
+      codemod.add_values("Assignment", "editor", %w[block_content_editor])
+      codemod.add_values("Assignment", "visibility", %w[private])
+      text = codemod.contents(path)
+
+      expect(text).to include(%("description": "The types of submission ex: ('online_url'|'online_upload'|'discussion_topic')"))
+      expect(text).to include('"allowableValues": { "values": ["online_url", "online_upload", "discussion_topic"] }')
+      expect(text).to include(%("allowableValues": { "values": ["rce", "block_editor", "block_content_editor"] },))
+      expect(text).to include(%("description": "May be one of 'rce', 'block_editor' or 'block_content_editor'."))
+      expect(text).to include('"description": "Allowed values are: public, members, admins, and private"')
+      expect(text).to include('"enum": ["public", "members", "admins", "private"]')
+    end
+
+    it "leaves a description without a list, never removes a value, and skips a value already there" do
+      codemod.add_values("Assignment", "state", %w[deleted])
+      expect(codemod.add_values("Assignment", "grading_type", %w[points])).to eql("nothing to change")
+      text = codemod.contents(path)
+
+      expect(text).to include('"description": "The state"')
+      expect(text).to include('"allowableValues": { "values": ["active", "deleted"] }')
+      expect(text.scan('"points"').size).to be(1)
+    end
+
+    it "applies reviewed values and number types" do
+      codemod.apply_review([
+                             { kind: "undocumented_value", apply: "review", model: "Assignment", field: "state", observed: "deleted" },
+                             { kind: "integer_should_be_number", apply: "review", model: "Widget", field: "weight" }
+                           ])
+      expect(codemod.result.applied.size).to be(1)
+      expect(codemod.contents(path)).to include('"allowableValues": { "values": ["active", "deleted"] }')
+    end
+  end
+
+  describe "#rename_model (D9)" do
+    let(:path) { "app/controllers/course_paces_controller.rb" }
+    let(:controller) do
+      <<~RUBY
+        # @model ModuleItem
+        #     { "id": "ModuleItem", "properties": { "id": { "type": "integer" } } }
+        #
+        # @model Module
+        #     { "id": "Module", "properties": { "items": { "type": "array", "items": { "$ref": "ModuleItem" } } } }
+        #
+        class CoursePacesController < ApplicationController
+          # @API Show an item
+          # @returns ModuleItem
+          def show; end
+
+          # @API List items
+          # Request: { "items": [ModuleItem] }
+          # @returns [ModuleItem]
+          def index; end
+
+          # @API Wrapped items
+          # @returns { items: [ModuleItem], meta: object }
+          def wrapped; end
+        end
+      RUBY
+    end
+
+    it "renames the @model, its $refs and @returns in that file only" do
+      write("app/controllers/context_module_items_api_controller.rb", "# @model ModuleItem\n#     { \"properties\": {} }\n#\nclass ContextModuleItemsApiController < ApplicationController\nend\n")
+      expect(codemod.rename_model(path, "ModuleItem", "CoursePaceModuleItem")).to be(:applied)
+      text = codemod.contents(path)
+
+      expect(text).to include("# @model CoursePaceModuleItem\n")
+      expect(text).to include('"items": { "$ref": "CoursePaceModuleItem" }')
+      expect(text).to include("# @returns CoursePaceModuleItem\n")
+      expect(text).to include("# @returns [CoursePaceModuleItem]\n")
+      expect(text).to include("# @returns { items: [CoursePaceModuleItem], meta: object }\n")
+      expect(text).to include('# Request: { "items": [CoursePaceModuleItem] }')
+      expect(text).to include('{ "id": "CoursePaceModuleItem", "properties": { "id": { "type": "integer" } } }')
+      expect(text).to include("# @model Module\n")
+      expect(codemod.changed_files).to eql([path])
+    end
+
+    it "reports a model the file doesn't define" do
+      expect(codemod.rename_model(path, "Progress", "CoursePaceProgress")).to eql("model not in #{path}")
+    end
+  end
 end

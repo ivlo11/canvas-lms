@@ -12,7 +12,9 @@ on:
     paths:
       - '.github/workflows/api_docs.yml'
       - 'app/controllers/**'
+      - 'app/models/**'
       - 'app/serializers/**'
+      - 'db/migrate/**'
       - 'lib/api/**'
       - 'lib/api_docs_audit/**'
       - 'lib/schemas/docs/**'

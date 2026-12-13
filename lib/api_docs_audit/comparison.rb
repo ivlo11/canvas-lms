@@ -22,7 +22,7 @@ module ApiDocsAudit
   # Compares documentation with recorded responses, traces and column types, and
   # returns one finding per action and field. Findings hold names and types only.
   class Comparison
-    Finding = Struct.new(:action, :kind, :apply, :evidence, :model, :field, :documented, :observed, :roles, :trace_agrees, :nearest_model, :undocumented, :items, :column_type, :fields) do
+    Finding = Struct.new(:action, :kind, :apply, :evidence, :model, :field, :documented, :observed, :roles, :trace_agrees, :nearest_model, :undocumented, :items, :column_type, :fields, :source) do
       def to_h
         super.compact
       end
@@ -54,7 +54,7 @@ module ApiDocsAudit
     # Keys most models have, which say nothing about which model a response is
     GENERIC_KEYS = %w[id created_at updated_at workflow_state user_id course_id account_id root_account_id context_id context_type progress message type url name title].freeze
 
-    attr_reader :findings
+    attr_reader :findings, :seen_values
 
     def initialize(docs:, evidence:, traces:, columns: nil, paginated_operations: nil, paginates: {})
       @docs = docs
@@ -65,6 +65,8 @@ module ApiDocsAudit
       @paginates = paginates
       @findings = []
       @seen_properties = Hash.new { |hash, model| hash[model] = Set.new }
+      # { [model, field] => values } recorded for documented enum fields
+      @seen_values = Hash.new { |hash, key| hash[key] = Set.new }
     end
 
     # verified: a real successful response. static: only a trace. none: neither.
@@ -262,6 +264,26 @@ module ApiDocsAudit
       # String-ID responses still prove a key exists
       merged_fields(records, types: false).each_key { |path| note_seen(schema, path) }
       report_new_fields(action, schema, records, roles, trace)
+      compare_values(action, schema, records, roles)
+    end
+
+    # A recorded value of a documented enum field that its allowed values lack
+    def compare_values(action, schema, records, roles)
+      values = Hash.new { |hash, path| hash[path] = [] }
+      records.each { |record| record.values.to_h.each { |path, found| values[path].concat(Array(found)) } }
+      values.sort.each do |path, found|
+        node = descend(schema, tokens(path))
+        next unless node.is_a?(Hash) && node[:schema]
+
+        allowed = EnumFields.allowed_values(node[:schema])
+        next unless allowed
+
+        field = node[:path].join(".")
+        @seen_values[[node[:model], field]].merge(found) if node[:model]
+        (found.uniq.sort - allowed).each do |value|
+          add(action, "undocumented_value", "review", "response", model: node[:model], field:, documented: allowed.join("|"), observed: value, roles:)
+        end
+      end
     end
 
     def compare_path(action, schema, path, types, roles, trace, items)

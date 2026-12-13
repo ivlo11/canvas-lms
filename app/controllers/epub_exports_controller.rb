@@ -85,7 +85,8 @@
 #               "exported",
 #               "generating",
 #               "generated",
-#               "failed"
+#               "failed",
+#               "deleted"
 #             ]
 #           }
 #         },

@@ -58,7 +58,8 @@
 #          "enum":
 #          [
 #            "active",
-#            "deleted"
+#            "deleted",
+#            "inactive"
 #          ]
 #        },
 #        "is_lti_key": {

@@ -165,13 +165,13 @@
 #       "exact": {
 #         "description": "Used in numerical questions of type 'exact_answer'.  The value the answer should equal.",
 #         "example": 42,
-#         "type": "integer",
+#         "type": "number",
 #         "format": "int64"
 #       },
 #       "margin": {
 #         "description": "Used in numerical questions of type 'exact_answer'. The margin of error allowed for the student's answer.",
 #         "example": 4,
-#         "type": "integer",
+#         "type": "number",
 #         "format": "int64"
 #       },
 #       "approximate": {
@@ -189,7 +189,7 @@
 #       "start": {
 #         "description": "Used in numerical questions of type 'range_answer'. The start of the allowed range (inclusive).",
 #         "example": 1,
-#         "type": "integer",
+#         "type": "number",
 #         "format": "int64"
 #       },
 #       "end": {

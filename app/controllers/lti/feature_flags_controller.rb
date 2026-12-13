@@ -23,9 +23,9 @@ module Lti
   #
   # Feature flag API for LTI Advantage tools.
   #
-  # @model FeatureFlag
+  # @model LtiFeatureFlag
   #     {
-  #       "id": "FeatureFlag",
+  #       "id": "LtiFeatureFlag",
   #       "description": "A canvas feature flag.",
   #       "properties": {
   #         "state": {
@@ -65,7 +65,7 @@ module Lti
 
     # @API Show the specified feature flag
     #
-    # @returns FeatureFlag
+    # @returns LtiFeatureFlag
     def show
       render json: feature, content_type: MIME_TYPE
     end

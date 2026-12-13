@@ -22,9 +22,9 @@ module Lti::IMS
   #
   # API for querying the progress of asynchronous API operations.
   #
-  # @model Progress
+  # @model LtiProgress
   #     {
-  #       "id": "Progress",
+  #       "id": "LtiProgress",
   #       "description": "",
   #       "properties": {
   #         "id": {
@@ -106,7 +106,7 @@ module Lti::IMS
     # @API Query progress
     # Return completion and status information about an asynchronous job
     #
-    # @returns Progress
+    # @returns LtiProgress
     def show
       # @current_user and session aren't present in LTI requests
       render json:

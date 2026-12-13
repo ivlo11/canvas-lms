@@ -120,7 +120,7 @@
 #         },
 #         "points": {
 #           "example": "5",
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "criterion_use_range": {
 #           "example": "false",
@@ -182,7 +182,7 @@
 #         },
 #         "score": {
 #           "example": "5.0",
-#           "type": ["integer", "null"]
+#           "type": ["number", "null"]
 #         },
 #         "artifact_type": {
 #           "description": "the object of the assessment",

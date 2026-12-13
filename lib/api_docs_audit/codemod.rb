@@ -31,6 +31,8 @@ module ApiDocsAudit
     RETURNS_TYPE = /\A(\{.*\}|\[[^\]]*\]|\S+)/
     RETURNS_PRIMITIVES = %w[hash object array string integer number boolean].freeze
     API_LINE = /\A[ \t]*#[ \t]*@API\b/
+    # What separates values listed in a description: ", ", ", and ", " or ", "|"
+    LIST_GAP = /\A(?:\s*,\s*(?:and\s+|or\s+)?|\s*\|\s*|\s+(?:and|or)\s+)\z/
     INLINE_TYPES = { "integer" => "integer", "number" => "number", "string" => "string", "boolean" => "boolean", "object" => "object" }.freeze
 
     Result = Struct.new(:applied, :skipped)
@@ -82,12 +84,51 @@ module ApiDocsAudit
 
     def apply_decision(finding)
       case finding[:kind]
+      when "undocumented_value" then add_values(finding[:model], finding[:field], [finding[:observed]])
+      when "integer_should_be_number" then widen_to_number(finding[:model], finding[:field])
       when "type_conflict" then replace_types(finding)
       when "root_key" then add_root(finding)
       when "missing_returns_model_fits" then add_returns(finding)
       when "missing_returns_no_model" then add_model_returns(finding)
       else "decided by hand"
       end
+    end
+
+    # Adds values to a field's allowableValues (or enum) and to the list in its
+    # description, in every definition of the model, never removing any (D6)
+    def add_values(model, field, values)
+      edit_definitions(model) do |text, region|
+        member = property_container(region, [field])
+        next nil unless member&.value.is_a?(JsonScanner::Object)
+
+        list = allowed_list(member.value)
+        missing = list && (values - list.items.map { |item| item.is_a?(JsonScanner::Str) ? item.value : nil })
+        next nil unless missing&.any?
+
+        description = member.value.members["description"]&.value
+        updated = description.is_a?(JsonScanner::Str) ? add_to_description(text, description, list.items.map(&:value), missing) : text
+        # The description comes before or after the list; offsets past an edit move
+        updated = text if updated.nil?
+        shift = (description && description.start < list.finish) ? updated.length - text.length : 0
+        append_items(updated, list, missing, shift)
+      end
+    end
+
+    # Renames the model a controller defines, with its "id", the $refs, the
+    # @returns and the [Name] lists in that file's comments, for a name defined
+    # twice (D9). References in other files keep the other definition.
+    def rename_model(path, from, to)
+      text = read(path)
+      name = Regexp.escape(from)
+      tag = /^([ \t]*#[ \t]*@model[ \t]+)#{name}(?=\s)/
+      return "model not in #{path}" unless text.match?(tag)
+
+      updated = text.gsub(tag, "\\1#{to}").gsub(/^[ \t]*#[^\n]*$/) do |line|
+        line = line.gsub(/("(?:\$ref|id)"\s*:\s*")#{name}(")/, "\\1#{to}\\2").gsub(/\[#{name}\]/, "[#{to}]")
+        line.match?(/\A[ \t]*#[ \t]*@returns\b/) ? line.gsub(/(?<![\w.])#{name}(?!\w)/, to) : line
+      end
+      store(path, updated)
+      :applied
     end
 
     # A field accepted in review: its type, and no description
@@ -376,6 +417,51 @@ module ApiDocsAudit
           last ? splice(text, last.finish, last.finish, ", \"null\"") : nil
         end
       end
+    end
+
+    def allowed_list(property)
+      holder = property.members["allowableValues"]&.value
+      list = holder.is_a?(JsonScanner::Object) ? holder.members["values"]&.value : property.members["enum"]&.value
+      (list.is_a?(JsonScanner::Array) && list.items.all?(JsonScanner::Str)) ? list : nil
+    end
+
+    # Each value goes on its own line when the list has one per line
+    def append_items(text, list, values, shift)
+      last = list.items.last
+      entries = values.map { |value| JSON.generate(value) }
+      return splice(text, list.start + shift + 1, list.start + shift + 1, entries.join(", ")) unless last
+
+      finish = last.finish + shift
+      line_start = text.rindex("\n", last.start + shift) + 1
+      return splice(text, finish, finish, entries.map { |entry| ", #{entry}" }.join) if line_start <= list.start + shift
+
+      indent = text[line_start...(last.start + shift)]
+      splice(text, finish, finish, entries.map { |entry| ",\n#{indent}#{entry}" }.join)
+    end
+
+    # Extends a list of the documented values in a description, such as
+    # "one of 'a', 'b'" or "('a'|'b')", keeping its quotes and separators.
+    # Returns nil when the description has no list of two or more values.
+    def add_to_description(text, description, documented, values)
+      raw = text[(description.start + 1)...(description.finish - 1)]
+      names = documented.map { |value| Regexp.escape(value) }.join("|")
+      tokens = raw.to_enum(:scan, /(['`]?)\b(#{names})\b\1/).map { Regexp.last_match }
+      run = longest_run(raw, tokens)
+      return nil if run.size < 2
+
+      gaps = run.each_cons(2).map { |left, right| raw[left.end(0)...right.begin(0)] }
+      main = gaps.find { |gap| !gap.match?(/\b(?:and|or)\b/) } || ", "
+      quote = run.first[1]
+      items = run.map(&:to_s) + values.map { |value| "#{quote}#{value}#{quote}" }
+      joined = items[0...-1].each_with_index.map { |item, index| item + ((index == items.size - 2) ? gaps.last : main) }.join + items.last
+      joined = items.join(main) if gaps.last == main
+      start = description.start + 1 + run.first.begin(0)
+      splice(text, start, description.start + 1 + run.last.end(0), joined)
+    end
+
+    def longest_run(raw, tokens)
+      runs = tokens.slice_when { |left, right| !raw[left.end(0)...right.begin(0)].match?(LIST_GAP) }.to_a
+      runs.max_by(&:size) || []
     end
 
     def replace_type_name(text, node, from, to)

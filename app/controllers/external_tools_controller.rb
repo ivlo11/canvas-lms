@@ -75,7 +75,7 @@
 #           "description": "How much user information to send to the external tool",
 #           "example": "anonymous",
 #           "type": "string",
-#           "enum": ["anonymous", "name_only", "email_only", "public"]
+#           "enum": ["anonymous", "name_only", "email_only", "public", "deleted"]
 #         },
 #         "custom_fields": {
 #           "description": "Custom fields that will be sent to the tool consumer",
@@ -86,7 +86,7 @@
 #           "description": "The current state of the external tool",
 #           "example": "public",
 #           "type": "string",
-#           "enum": ["public", "anonymous", "deleted"]
+#           "enum": ["public", "anonymous", "deleted", "email_only", "name_only"]
 #         },
 #         "is_rce_favorite": {
 #           "description": "Boolean determining whether this tool should be in a preferred location in the RCE. Only present if the tool can be an RCE favorite.",
@@ -434,10 +434,9 @@
 #           "type": "object"
 #         },
 #         "message_type": {
-#           "description": "The LTI message type for this placement. Not all placements support all message types.",
+#           "description": "The LTI message type for this placement, as the tool's configuration gives it, such as 'basic-lti-launch-request', 'resource_selection' or 'ContentItemSelectionRequest' for LTI 1.1, and 'LtiResourceLinkRequest' or 'LtiDeepLinkingRequest' for LTI 1.3. Not all placements support all message types.",
 #           "example": "LtiResourceLinkRequest",
-#           "type": "string",
-#           "enum": ["basic_lti_request", "ContentItemSelectionRequest", "LtiResourceLinkRequest", "LtiDeepLinkingRequest"]
+#           "type": "string"
 #         },
 #         "selection_width": {
 #           "description": "The width of the iframe or popup for this placement",

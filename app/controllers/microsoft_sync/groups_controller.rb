@@ -45,7 +45,11 @@
 #             "pending",
 #             "running",
 #             "errored",
-#             "completed"
+#             "completed",
+#             "deleted",
+#             "manually_scheduled",
+#             "retrying",
+#             "scheduled"
 #           ]
 #         },
 #         "job_state": {

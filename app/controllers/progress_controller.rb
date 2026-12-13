@@ -57,7 +57,7 @@
 #           "type": ["number", "null"]
 #         },
 #         "workflow_state": {
-#           "description": "the state of the job one of 'queued', 'running', 'completed', 'failed'",
+#           "description": "the state of the job one of 'queued', 'running', 'completed', 'failed', 'canceled', 'waiting_for_external_tool'",
 #           "example": "completed",
 #           "type": "string",
 #           "allowableValues": {
@@ -65,7 +65,9 @@
 #               "queued",
 #               "running",
 #               "completed",
-#               "failed"
+#               "failed",
+#               "canceled",
+#               "waiting_for_external_tool"
 #             ]
 #           }
 #         },

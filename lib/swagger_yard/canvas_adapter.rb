@@ -787,26 +787,34 @@ module SwaggerYard
       converted_prop["format"] = prop_def["format"] if prop_def["format"] && !converted_prop["format"]
     end
 
-    def self.handle_property_enum(converted_prop, prop_def)
-      return unless prop_def["allowableValues"] && prop_def["allowableValues"]["values"]
+    # A property's allowed values, from allowableValues or a plain enum list;
+    # both mean the same, and allowableValues wins when both are given
+    def self.allowed_values(prop_def)
+      values = prop_def.dig("allowableValues", "values") if prop_def["allowableValues"].is_a?(Hash)
+      values ||= prop_def["enum"]
+      values.is_a?(Array) ? values : nil
+    end
 
-      converted_prop["enum"] = prop_def["allowableValues"]["values"]
+    def self.handle_property_enum(converted_prop, prop_def)
+      values = allowed_values(prop_def)
+      converted_prop["enum"] = values if values
     end
 
     def self.handle_array_enum(converted_prop, prop_def)
-      return unless prop_def["allowableValues"] && prop_def["allowableValues"]["values"]
+      values = allowed_values(prop_def)
+      return unless values
 
       # For arrays, enum goes on items, not the array itself
       if converted_prop["items"]
         # If items already exist, add enum to them
         if converted_prop["items"].is_a?(Hash)
-          converted_prop["items"]["enum"] = prop_def["allowableValues"]["values"]
+          converted_prop["items"]["enum"] = values
         end
       else
         # If no items exist yet, create items with enum
         converted_prop["items"] = {
           "type" => "string",
-          "enum" => prop_def["allowableValues"]["values"]
+          "enum" => values
         }
       end
     end

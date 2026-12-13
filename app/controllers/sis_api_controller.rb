@@ -136,7 +136,7 @@
 #         "group_weight": {
 #           "description": "the weight of the Assignment Group",
 #           "example": 20,
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "sis_source_id": {
 #           "description": "the sis source id of the Assignment Group",

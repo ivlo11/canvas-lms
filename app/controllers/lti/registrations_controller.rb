@@ -103,7 +103,8 @@
 #           "enum":
 #           [
 #             "active",
-#             "deleted"
+#             "deleted",
+#             "inactive"
 #           ]
 #         },
 #         "created_at": {
@@ -704,7 +705,9 @@
 #             "user_navigation",
 #             "wiki_index_menu",
 #             "wiki_page_menu",
-#             "editor_button"
+#             "editor_button",
+#             "ActivityAssetProcessor",
+#             "ActivityAssetProcessorContribution"
 #           ]
 #         },
 #         "enabled": {

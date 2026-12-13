@@ -24,8 +24,10 @@ require "json"
 
 # Records the shape of every response a spec gets back, as evidence for
 # script/api_docs_audit. Records hold key names and JSON type names only: never
-# values, headers or tokens. Runs only when API_RESPONSE_RECORD is set, to a
-# directory or to "1" for the default directory.
+# headers or tokens, and no values except those of fields the action documents
+# with allowed values, when the value is a short lowercase word (design D1).
+# Runs only when API_RESPONSE_RECORD is set, to a directory or to "1" for the
+# default directory.
 module ApiResponseRecorder
   DEFAULT_DIRECTORY = "tmp/api_docs_audit/evidence"
   STRING_IDS_MEDIA_TYPE = "json+canvas-string-ids"
@@ -71,14 +73,16 @@ module ApiResponseRecorder
       warn "ApiResponseRecorder: #{e.class}"
     end
 
-    # The record for one finished request
-    def entry_for(controller)
+    # The record for one finished request. enum_fields defaults to the
+    # controllers' documentation.
+    def entry_for(controller, enum_fields: self.enum_fields)
       request = controller.request
       response = controller.response
       success = (200..299).cover?(response.status)
       json = success ? json_body(response) : nil
       fields = {}
       walk(json, "", fields, 0)
+      key = "#{controller.controller_path}##{controller.action_name}"
 
       {
         controller: controller.controller_path,
@@ -89,8 +93,36 @@ module ApiResponseRecorder
         container: container_of(json),
         api: request.path.start_with?("/api/"),
         string_ids: string_ids?(request),
-        fields: fields.transform_values { |types| types.uniq.sort }
+        fields: fields.transform_values { |types| types.uniq.sort },
+        values: enum_values(json, key, enum_fields)
       }
+    end
+
+    # The values of fields the action documents with allowed values, and only
+    # those that look like an enum value
+    def enum_values(json, key, enum_fields)
+      paths = json ? enum_fields&.for_action(key) : nil
+      return {} if paths.blank?
+
+      values = {}
+      collect_values(json, "", paths, values, 0)
+      values.transform_values { |found| found.uniq.sort }
+    end
+
+    # Injected by specs; otherwise built from the controllers' documentation
+    attr_writer :enum_fields
+
+    def enum_fields
+      return @enum_fields if defined?(@enum_fields)
+
+      @enum_fields = begin
+        Rails.root.glob("lib/api_docs_audit/*.rb").each { |file| require file }
+        docs = ApiDocsAudit::DocsParser.new(ApiDocsAudit::Source.new(root: Rails.root.to_s)).parse
+        ApiDocsAudit::EnumFields.new(docs)
+      rescue => e
+        warn "ApiResponseRecorder: no enum fields (#{e.class})"
+        nil
+      end
     end
 
     def json_body(response)
@@ -141,6 +173,22 @@ module ApiResponseRecorder
           (fields[item_path] ||= []) << type_of(item)
           walk(item, item_path, fields, depth + 1)
         end
+      end
+    end
+
+    def collect_values(value, path, paths, values, depth)
+      return if depth > MAX_DEPTH
+
+      case value
+      when Hash
+        value.each do |key, item|
+          name = key_name(key)
+          collect_values(item, path.empty? ? name : "#{path}.#{name}", paths, values, depth + 1)
+        end
+      when Array
+        value.first(MAX_ARRAY_ITEMS).each { |item| collect_values(item, "#{path}[]", paths, values, depth + 1) }
+      when String
+        (values[path] ||= []) << value if paths.key?(path) && ApiDocsAudit::EnumFields.value?(value)
       end
     end
 

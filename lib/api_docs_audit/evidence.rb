@@ -23,7 +23,7 @@ require "json"
 module ApiDocsAudit
   # Merges recorded response shapes from spec runs and GET probes
   class Evidence
-    Record = Struct.new(:controller, :action, :method, :status, :role, :container, :api, :string_ids, :fields, :probe) do # rubocop:disable Lint/StructNewOverride
+    Record = Struct.new(:controller, :action, :method, :status, :role, :container, :api, :string_ids, :fields, :probe, :values) do # rubocop:disable Lint/StructNewOverride
       def key
         "#{controller}##{action}"
       end
@@ -63,7 +63,7 @@ module ApiDocsAudit
 
         data["controller"], data["action"] = target
       end
-      Record.new(*FIELDS.map { |field| data[field] }, probe)
+      Record.new(*FIELDS.map { |field| data[field] }, probe, data["values"] || {})
     rescue JSON::ParserError
       nil
     end

@@ -18,6 +18,8 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
+require "tmpdir"
+
 describe ApiDocsAudit::ColumnTypes do
   let(:columns) do
     described_class.new(<<~SQL) # rubocop:disable Rails/SquishedSQLHeredocs
@@ -52,6 +54,84 @@ describe ApiDocsAudit::ColumnTypes do
       expect(columns.type_for("Gadget", "id")).to be_nil
       expect(columns.type_for("AssignmentGroup", "missing")).to be_nil
       expect(columns.type_for("AssignmentGroup", "data")).to be_nil
+    end
+  end
+
+  describe "#table_for" do
+    let(:columns) do
+      described_class.new(<<~SQL) # rubocop:disable Rails/SquishedSQLHeredocs
+        CREATE TABLE public.rubric_criteria (
+            points numeric
+        );
+        CREATE TABLE public.moderated_grading_provisional_grades (
+            score double precision
+        );
+      SQL
+    end
+
+    it "finds a table named as written, irregular plurals, and a namespaced model's table" do
+      expect(columns.type_for("RubricCriteria", "points")).to eql("number")
+      expect(columns.type_for("RubricCriterion", "points")).to eql("number")
+      expect(columns.table_for("ProvisionalGrade")).to eql("moderated_grading_provisional_grades")
+    end
+
+    it "lists every table with a column of a name" do
+      expect(columns.tables_with("score")).to eql("moderated_grading_provisional_grades" => "number")
+    end
+  end
+
+  describe ".from_migrations" do
+    let(:root) { Dir.mktmpdir }
+    let(:columns) { described_class.from_migrations(ApiDocsAudit::Source.new(root:)) }
+
+    after { FileUtils.remove_entry(root) }
+
+    def migrate(name, text)
+      FileUtils.mkdir_p(File.join(root, "db/migrate"))
+      File.write(File.join(root, "db/migrate/#{name}.rb"), text)
+    end
+
+    before do
+      migrate("20101210192618_init_canvas_db", <<~RUBY)
+        class InitCanvasDb < ActiveRecord::Migration[7.0]
+          def up
+            create_table :rubric_assessments do |t|
+              t.float :score
+              t.string :assessment_type, limit: 255
+              t.references :user
+              t.timestamps null: false
+            end
+            create_table "submissions" do |t|
+              t.integer :points_deducted
+              t.integer :extra
+            end
+            change_column :rubric_assessments, :assessment_type, :text
+          end
+        end
+      RUBY
+      migrate("20260128083741_increase_points_deducted_precision", <<~RUBY)
+        class IncreasePointsDeductedPrecision < ActiveRecord::Migration[7.0]
+          def up
+            change_column :submissions, :points_deducted, :decimal, precision: 12, scale: 2
+            add_column :submissions, :late_score, :float
+            remove_column :submissions, :extra
+          end
+
+          def down
+            change_column :submissions, :points_deducted, :integer
+          end
+        end
+      RUBY
+    end
+
+    it "reads create_table, add_column and change_column, oldest first, skipping down" do
+      expect(columns.type_for("RubricAssessment", "score")).to eql("number")
+      expect(columns.type_for("RubricAssessment", "assessment_type")).to eql("string")
+      expect(columns.type_for("RubricAssessment", "user_id")).to eql("integer")
+      expect(columns.type_for("RubricAssessment", "created_at")).to eql("string")
+      expect(columns.type_for("Submission", "points_deducted")).to eql("number")
+      expect(columns.type_for("Submission", "late_score")).to eql("number")
+      expect(columns.type_for("Submission", "extra")).to be_nil
     end
   end
 end

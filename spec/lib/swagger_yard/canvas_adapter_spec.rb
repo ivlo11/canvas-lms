@@ -629,6 +629,24 @@ describe SwaggerYard::CanvasAdapter do
       expect(result["enum"]).to eq(["active", "inactive"])
     end
 
+    it "handles properties with a plain enum list like allowableValues" do
+      prop_def = { "type" => "string", "enum" => %w[active deleted] }
+      result = described_class.convert_single_property(prop_def)
+      expect(result["enum"]).to eq(%w[active deleted])
+    end
+
+    it "takes allowableValues when a property has both" do
+      prop_def = { "type" => "string", "enum" => %w[active], "allowableValues" => { "values" => %w[active deleted] } }
+      result = described_class.convert_single_property(prop_def)
+      expect(result["enum"]).to eq(%w[active deleted])
+    end
+
+    it "puts an array's plain enum list on its items" do
+      prop_def = { "type" => "array", "items" => { "type" => "string" }, "enum" => %w[a b] }
+      result = described_class.convert_single_property(prop_def)
+      expect(result["items"]).to eq({ "type" => "string", "enum" => %w[a b] })
+    end
+
     it "handles array properties with items" do
       prop_def = {
         "type" => "array",

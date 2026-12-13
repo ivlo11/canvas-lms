@@ -22,9 +22,9 @@ module LiveAssessments
   # @API LiveAssessments
   # Manage live assessment results
   #
-  # @model Result
+  # @model LiveAssessmentResult
   #     {
-  #       "id": "Result",
+  #       "id": "LiveAssessmentResult",
   #       "description": "A pass/fail results for a student",
   #       "properties": {
   #         "id": {
@@ -101,7 +101,7 @@ module LiveAssessments
     #
     # @example_response
     #  {
-    #    "results": [Result]
+    #    "results": [LiveAssessmentResult]
     #  }
     #
     def create
@@ -143,10 +143,10 @@ module LiveAssessments
     #
     # @example_response
     #  {
-    #    "results": [Result]
+    #    "results": [LiveAssessmentResult]
     #  }
     #
-    # @returns { results: [Result], meta: object }
+    # @returns { results: [LiveAssessmentResult], meta: object }
     def index
       return unless authorized_action(@assessment.results.new, @current_user, :read)
 

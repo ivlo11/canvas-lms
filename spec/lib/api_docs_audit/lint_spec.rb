@@ -105,6 +105,14 @@ describe ApiDocsAudit::Lint do
       expect(reported).to be_empty
     end
 
+    it "doesn't report a finding the base had under a model name the change renames" do
+      write(controller, widgets_controller("widgets.map { |widget| { id: widget.id, extra: 1 } }"))
+      commit("extra key")
+      write(controller, widgets_controller("widgets.map { |widget| { id: widget.id, extra: 1 } }").gsub("Widget\n", "Gadget\n").gsub("[Widget]", "[Gadget]"))
+
+      expect(reported).to be_empty
+    end
+
     context "when the exceptions file lists the finding" do
       let(:entries) { [{ "kind" => "new_field", "model" => "Widget", "field" => "color", "reason" => "internal" }] }
 
@@ -112,6 +120,142 @@ describe ApiDocsAudit::Lint do
         write("lib/api/v1/widget.rb", widget_helper("id: widget.id, color: widget.color"))
         expect(reported).to be_empty
       end
+    end
+  end
+
+  describe "enum values" do
+    let(:assignments_controller) do
+      <<~RUBY
+        # @model Assignment
+        #   { "properties": { "grading_type": { "type": "string", "allowableValues": { "values": ["points", "pass_fail"] } } } }
+        class AssignmentsController < ApplicationController
+          # @API Show an assignment
+          # @returns Assignment
+          def show
+            render json: {}
+          end
+        end
+      RUBY
+    end
+
+    def grading_types(*values)
+      <<~RUBY
+        class AbstractAssignment < ActiveRecord::Base
+          ALLOWED_GRADING_TYPES = %w[#{values.join(" ")}].to_set.freeze
+          validates :grading_type, inclusion: { in: ALLOWED_GRADING_TYPES }
+        end
+      RUBY
+    end
+
+    before do
+      write("app/controllers/assignments_controller.rb", assignments_controller)
+      write("app/models/assignment.rb", "class Assignment < AbstractAssignment\nend\n")
+      write("app/models/abstract_assignment.rb", grading_types("points", "pass_fail", "letter_grade"))
+      commit("assignments")
+    end
+
+    it "reports a value the change adds to a declaration" do
+      write("app/models/abstract_assignment.rb", grading_types("points", "pass_fail", "letter_grade", "not_graded"))
+
+      expect(lint.run.map(&:to_h)).to eql([{
+                                            kind: "undocumented_value",
+                                            apply: "review",
+                                            evidence: "declared",
+                                            model: "Assignment",
+                                            field: "grading_type",
+                                            documented: "points|pass_fail",
+                                            observed: "not_graded"
+                                          }])
+      expect(lint.value_models).to eql(["Assignment"])
+    end
+
+    it "doesn't report a value the base already had, or anything for a change touching no enum" do
+      write("app/models/gadget.rb", "class Gadget < ActiveRecord::Base\nend\n")
+      expect(reported).to be_empty
+    end
+
+    context "when the exceptions file lists the value" do
+      let(:entries) { [{ "model" => "Assignment", "field" => "grading_type", "observed" => "not_graded", "reason" => "not_returned" }] }
+
+      it "doesn't report it" do
+        write("app/models/abstract_assignment.rb", grading_types("points", "pass_fail", "letter_grade", "not_graded"))
+        expect(reported).to be_empty
+      end
+    end
+  end
+
+  describe "number types and model names" do
+    subject(:lint) { described_class.new(root:, exceptions: ApiDocsAudit::Exceptions.new(entries), columns:) }
+
+    let(:columns) do
+      ApiDocsAudit::ColumnTypes.new(<<~SQL) # rubocop:disable Rails/SquishedSQLHeredocs
+        CREATE TABLE public.widgets (
+            id bigint NOT NULL,
+            weight double precision
+        );
+      SQL
+    end
+
+    def weighted_controller(type)
+      <<~RUBY
+        # @model Widget
+        #   { "properties": { "id": { "type": "integer" }, "weight": { "type": "#{type}" } } }
+        class WidgetsController < ApplicationController
+          # @API Show a widget
+          # @returns Widget
+          def show
+            render json: {}
+          end
+        end
+      RUBY
+    end
+
+    it "reports a float column the change documents as integer" do
+      write(controller, weighted_controller("integer"))
+
+      expect(lint.run.map { |finding| finding.to_h.slice(:kind, :model, :field, :evidence, :source) }).to eql(
+        [{ kind: "integer_should_be_number", model: "Widget", field: "weight", evidence: "column", source: "widgets.weight" }]
+      )
+    end
+
+    context "without a schema dump" do
+      let(:columns) { nil }
+
+      it "reads column types from each ref's migrations" do
+        write(controller, weighted_controller("integer"))
+        commit("weight documented")
+        write("db/migrate/20260101000000_add_weight_to_widgets.rb", <<~RUBY)
+          class AddWeightToWidgets < ActiveRecord::Migration[7.0]
+            def change
+              add_column :widgets, :weight, :float
+            end
+          end
+        RUBY
+
+        expect(lint.run.map { |finding| finding.to_h.slice(:kind, :field, :source) }).to eql(
+          [{ kind: "integer_should_be_number", field: "weight", source: "widgets.weight" }]
+        )
+      end
+    end
+
+    it "doesn't report a float column documented as a number" do
+      write(controller, weighted_controller("number"))
+      expect(lint.run.map(&:kind)).not_to include("integer_should_be_number")
+    end
+
+    it "reports a model name the change defines again with other properties, but not one the base had" do
+      write("app/controllers/gadgets_controller.rb", <<~RUBY)
+        # @model Widget
+        #   { "properties": { "name": { "type": "string" } } }
+        class GadgetsController < ApplicationController
+        end
+      RUBY
+
+      expect(lint.run.map { |finding| [finding.kind, finding.model] }).to include(["duplicate_model", "Widget"])
+      commit("gadgets")
+      write("app/controllers/gadgets_controller.rb", "# changed\n#{File.read(File.join(root, "app/controllers/gadgets_controller.rb"))}")
+      later = described_class.new(root:, exceptions: ApiDocsAudit::Exceptions.new(entries), columns:)
+      expect(later.run.map(&:kind)).not_to include("duplicate_model")
     end
   end
 end
