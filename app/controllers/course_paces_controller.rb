@@ -134,13 +134,7 @@
 #           "type": "integer"
 #         },
 #         "context_type": {
-#           "description": "The given context for the course pace",
-#           "enum":
-#           [
-#             "Course",
-#             "Section",
-#             "User"
-#           ],
+#           "description": "The given context for the course pace, such as 'Course', 'Section' or 'User'. Not currently returned for a module.",
 #           "example": "Course",
 #           "type": "string"
 #         },

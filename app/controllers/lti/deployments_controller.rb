@@ -69,7 +69,8 @@ module Lti
   #           "type": "string",
   #           "enum": [
   #             "active",
-  #             "deleted"
+  #             "deleted",
+  #             "disabled"
   #           ]
   #         },
   #         "context_controls": {

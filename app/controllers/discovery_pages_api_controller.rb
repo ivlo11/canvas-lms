@@ -61,7 +61,7 @@
 #           "description": "Icon key for this provider button",
 #           "example": "google",
 #           "type": "string",
-#           "enum": ["apple", "auth0", "classlink", "default", "facebook", "github", "google", "linkedin", "microsoft", "okta", "onelogin", "ping"]
+#           "enum": ["apple", "auth0", "classlink", "default", "facebook", "github", "google", "linkedin", "microsoft", "okta", "onelogin", "ping", "canvas", "clever"]
 #         }
 #       }
 #     }

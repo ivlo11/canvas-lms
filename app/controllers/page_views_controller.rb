@@ -215,16 +215,15 @@
 #           "format": "uuid"
 #         },
 #         "status": {
-#           "description": "Current processing status of the query",
+#           "description": "Current processing status of the query, as the page views service reports it, such as 'queued', 'processing', 'running', 'finished' or 'failed'",
 #           "example": "finished",
-#           "type": "string",
-#           "enum": ["queued", "processing", "finished", "failed", "running"]
+#           "type": "string"
 #         },
 #         "format": {
 #           "description": "The format that results will be returned in",
 #           "example": "csv",
 #           "type": ["string", "null"],
-#           "enum": ["csv", "json"]
+#           "enum": ["csv", "json", "jsonl"]
 #         },
 #         "results_url": {
 #           "description": "URL to retrieve query results. Only present when status is 'finished'",
