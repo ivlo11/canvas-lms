@@ -32,6 +32,7 @@ module ApiDocsCheck
     root_key
     missing_returns_model_fits
     missing_returns_no_model
+    undocumented_value
   ].freeze
 
   class << self
@@ -42,8 +43,8 @@ module ApiDocsCheck
     # Findings for the request the controller just handled
     def findings(controller)
       require_audit
-      entry = ApiResponseRecorder.entry_for(controller)
-      record = ApiDocsAudit::Evidence::Record.new(*ApiDocsAudit::Evidence::FIELDS.map { |field| entry[field.to_sym] }, false)
+      entry = ApiResponseRecorder.entry_for(controller, enum_fields:)
+      record = ApiDocsAudit::Evidence::Record.new(*ApiDocsAudit::Evidence::FIELDS.map { |field| entry[field.to_sym] }, false, entry[:values] || {})
       return [] unless record.api && record.api_response? && !record.string_ids
 
       comparison = ApiDocsAudit::Comparison.new(docs:, evidence: ApiDocsAudit::Evidence.new([record]), traces: {}).run
@@ -65,6 +66,11 @@ module ApiDocsCheck
 
     def exceptions
       @exceptions ||= ApiDocsAudit::Exceptions.load
+    end
+
+    # The fields whose values the check compares, from the same documentation
+    def enum_fields
+      ApiDocsAudit::EnumFields.new(docs)
     end
 
     private

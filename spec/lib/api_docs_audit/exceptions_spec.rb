@@ -63,6 +63,12 @@ describe ApiDocsAudit::Exceptions do
       expect(exceptions.listed?(kind: "missing_returns", action: "gadgets#create")).to be(true)
     end
 
+    it "matches a value listed as never returned" do
+      listed = described_class.new([{ "kind" => "undocumented_value", "model" => "Submission", "field" => "workflow_state", "observed" => "deleted", "reason" => "not_returned" }])
+      expect(listed.listed?(kind: "undocumented_value", model: "Submission", field: "workflow_state", observed: "deleted", evidence: "declared")).to be(true)
+      expect(listed.listed?(kind: "undocumented_value", model: "Submission", field: "workflow_state", observed: "pending_review", evidence: "declared")).to be(false)
+    end
+
     it "never matches on a needs_description entry" do
       expect(exceptions.listed?(kind: "type_conflict", model: "Widget", field: "weight")).to be(false)
     end

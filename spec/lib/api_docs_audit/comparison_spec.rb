@@ -310,4 +310,34 @@ describe ApiDocsAudit::Comparison do
     finding = findings(record({ "[].surprise" => ["string"] })).first
     expect(finding.to_h.keys).to match_array(%i[action kind apply evidence model field observed roles trace_agrees])
   end
+
+  describe "values of documented enum fields" do
+    let(:model) do
+      <<~RUBY
+        # @model Widget
+        #     { "properties": { "size": { "type": "string", "allowableValues": { "values": ["small", "large"] } } } }
+      RUBY
+    end
+
+    def valued(values)
+      record({ "[].size" => ["string"] }).tap { |item| item.values = values }
+    end
+
+    it "reports a recorded value the allowed values lack, and keeps every value seen" do
+      comparison = compare(valued("[].size" => %w[small huge]))
+
+      expect(comparison.findings.select { |finding| finding.kind == "undocumented_value" }.map(&:to_h)).to eql([{
+                                                                                                                 action: "widgets#show",
+                                                                                                                 kind: "undocumented_value",
+                                                                                                                 apply: "review",
+                                                                                                                 evidence: "response",
+                                                                                                                 model: "Widget",
+                                                                                                                 field: "size",
+                                                                                                                 documented: "small|large",
+                                                                                                                 observed: "huge",
+                                                                                                                 roles: ["teacher"]
+                                                                                                               }])
+      expect(comparison.seen_values.transform_values(&:to_a)).to eql({ %w[Widget size] => %w[small huge] })
+    end
+  end
 end
