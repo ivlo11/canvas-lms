@@ -156,6 +156,36 @@ describe ApiResponseRecorder, type: :request do
       expect(fields["[].a.b"]).to eql(["array"])
       expect(fields["[].a.b[]"]).to eql(%w[integer number null])
     end
+
+    it "marks timestamp and date strings without recording them" do
+      fields = {}
+      described_class.walk({ "due" => "2026-10-18T14:19:41Z", "at" => "2026-10-18T14:19:41.5-06:00", "on" => "2026-10-18", "name" => "2026-10-18 notes", "naive" => "2026-10-18T14:19:41" }, "", fields, 0)
+      expect(fields).to eql(
+        "due" => ["string:timestamp"],
+        "at" => ["string:timestamp"],
+        "on" => ["string:date"],
+        "name" => ["string"],
+        "naive" => ["string"]
+      )
+    end
+
+    it "records the keys and types inside objects in a list, and none of their values" do
+      fields = {}
+      teacher = { "id" => 1, "display_name" => "Ms Frizzle", "avatar_image_url" => "https://example.com/a.png" }
+      described_class.walk([{ "teachers" => [teacher, teacher.merge("pronouns" => nil)] }], "", fields, 0)
+      expect(fields.keys).to include("[].teachers", "[].teachers[]", "[].teachers[].id", "[].teachers[].display_name", "[].teachers[].avatar_image_url", "[].teachers[].pronouns")
+      expect(fields.to_json).not_to include("Frizzle", "example.com")
+    end
+  end
+
+  describe "a course listing" do
+    it "records its teachers' and enrollments' keys" do
+      @user = student
+      raw_api_call(:get, "/api/v1/courses?include[]=teachers", { controller: "courses", action: "index", format: "json", include: ["teachers"] })
+      entry = described_class.entry_for(controller)
+      expect(entry[:fields]).to include("[].teachers[].id" => ["integer"], "[].teachers[].display_name" => ["string"], "[].enrollments[].type" => ["string"])
+      expect(entry[:fields].to_json).not_to include(teacher.name)
+    end
   end
 
   describe ".record" do

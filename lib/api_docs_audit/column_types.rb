@@ -21,8 +21,13 @@
 module ApiDocsAudit
   # JSON type families for database columns, read from a schema dump such as
   # db/structure.sql, or from db/migrate when there is none, so a documented
-  # type can be checked even when no spec returned the field
+  # type can be checked even when no spec returned the field. Timestamp and
+  # date columns are "datetime" and "date", which the API returns as ISO 8601
+  # strings (design D1 of type-timestamps-and-nested-objects).
   class ColumnTypes
+    # The JSON type of each family that isn't one itself
+    JSON_TYPES = { "datetime" => "string", "date" => "string" }.freeze
+    TIMESTAMP_FAMILIES = %w[datetime date].freeze
     MIGRATIONS = "db/migrate/*.rb"
     # Rails column types in migrations
     MIGRATION_FAMILIES = {
@@ -34,9 +39,9 @@ module ApiDocsAudit
       "boolean" => "boolean",
       "string" => "string",
       "text" => "string",
-      "timestamp" => "string",
-      "datetime" => "string",
-      "date" => "string",
+      "timestamp" => "datetime",
+      "datetime" => "datetime",
+      "date" => "date",
       "uuid" => "string",
     }.freeze
     NAME = /[:"'](\w+)["']?/
@@ -90,9 +95,9 @@ module ApiDocsAudit
       "boolean" => "boolean",
       "character varying" => "string",
       "text" => "string",
-      "timestamp without time zone" => "string",
-      "timestamp with time zone" => "string",
-      "date" => "string",
+      "timestamp without time zone" => "datetime",
+      "timestamp with time zone" => "datetime",
+      "date" => "date",
     }.freeze
     LONGEST_FIRST = FAMILIES.keys.sort_by { |name| -name.length }.freeze
 
@@ -105,7 +110,9 @@ module ApiDocsAudit
         elsif line.start_with?(")")
           table = nil
         elsif table && (match = COLUMN.match(line))
-          type = LONGEST_FIRST.find { |name| match[2].start_with?(name) }
+          # timestamp(6) without time zone is a timestamp without time zone
+          declared = match[2].sub(/\A(\w+)\(\d+\)/, '\1')
+          type = LONGEST_FIRST.find { |name| declared.start_with?(name) }
           @tables[table][match[1]] = FAMILIES[type] if type
         end
       end
@@ -117,8 +124,8 @@ module ApiDocsAudit
       when "column" then set(table, name, type)
       when "remove" then @tables[table].delete(name)
       when "timestamps"
-        @tables[table]["created_at"] = "string"
-        @tables[table]["updated_at"] = "string"
+        @tables[table]["created_at"] = "datetime"
+        @tables[table]["updated_at"] = "datetime"
       else set(table, name, method) if MIGRATION_FAMILIES.key?(method)
       end
     end
@@ -141,6 +148,11 @@ module ApiDocsAudit
     def set(table, name, type)
       family = MIGRATION_FAMILIES[type]
       family ? @tables[table][name] = family : @tables[table].delete(name)
+    end
+
+    # The JSON type a family is returned as
+    def self.json_type(family)
+      JSON_TYPES.fetch(family, family)
     end
 
     def type_for(model_name, column)

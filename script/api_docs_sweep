@@ -6,10 +6,14 @@
 # added enum values, widened number types, and the other review kinds. Findings
 # listed in lib/api_docs_audit/exceptions.yml are left alone. --renames takes a
 # YAML file of models to rename, each a list of { file, from, to }, for names
-# defined twice. Prints what it would change unless --apply is passed.
+# defined twice. --choices takes a YAML file of reviewed untyped objects, each
+# { model, field, to }, naming the model a field refers to when several match;
+# without an entry, such a finding is skipped. Prints what it would change
+# unless --apply is passed.
 #
 #   script/api_docs_sweep [--findings FILE] [--root DIR] [--review]
-#                         [--only KIND,KIND] [--renames FILE] [--apply]
+#                         [--only KIND,KIND] [--renames FILE]
+#                         [--choices FILE] [--apply]
 
 require "json"
 require "optparse"
@@ -25,6 +29,7 @@ OptionParser.new do |parser|
   parser.on("--review", "apply the review decisions instead") { options[:review] = true }
   parser.on("--only KINDS", Array, "apply only these finding kinds") { |value| options[:only] = value }
   parser.on("--renames FILE", "rename duplicate models instead") { |value| options[:renames] = value }
+  parser.on("--choices FILE", "models chosen for ambiguous untyped objects") { |value| options[:choices] = value }
   parser.on("--apply", "write the changes") { options[:apply] = true }
 end.parse!
 
@@ -35,6 +40,10 @@ end
 exceptions = ApiDocsAudit::Exceptions.load
 findings = findings.reject { |finding| exceptions.listed?(finding) }
 findings = findings.select { |finding| options[:only].include?(finding[:kind]) } if options[:only]
+if options[:choices]
+  choices = ApiDocsAudit::Codemod.load_choices(options[:choices])
+  findings = findings.map { |finding| ApiDocsAudit::Codemod.choose(finding, choices) }
+end
 source = ApiDocsAudit::Source.new(root: options[:root])
 codemod = ApiDocsAudit::Codemod.new(source, ApiDocsAudit::DocsParser.new(source).parse)
 if options[:renames]

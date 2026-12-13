@@ -18,6 +18,8 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
+require "yaml"
+
 module ApiDocsAudit
   # Rewrites @model and @returns in controller comments from audit findings. It
   # edits only the text of the value it changes, so comment layout, key order and
@@ -47,6 +49,20 @@ module ApiDocsAudit
       @result = Result.new([], [])
     end
 
+    # { [model, field] => model } from a reviewed choices file
+    def self.load_choices(path)
+      YAML.safe_load_file(path).to_h { |entry| [entry.values_at("model", "field"), entry.fetch("to")] }
+    end
+
+    # An untyped_object finding with the reviewer's choice as its model, when
+    # the choice is one of its candidates
+    def self.choose(finding, choices)
+      choice = choices[[finding[:model], finding[:field]]]
+      return finding unless finding[:kind] == "untyped_object" && choice && Array(finding[:observed]).include?(choice)
+
+      finding.merge(observed: choice)
+    end
+
     # Applies every finding the audit marked as automatic
     def apply_findings(findings)
       findings.select { |finding| finding[:apply] == "auto" }.each { |finding| apply_finding(finding) }
@@ -60,6 +76,7 @@ module ApiDocsAudit
                 when "list_is_wrapper" then wrap_list(finding)
                 when "root_key" then add_root(finding)
                 when "missing_returns_model_fits" then add_returns(finding)
+                when "string_should_be_datetime" then set_type(finding[:model], finding[:field], finding[:observed])
                 else "no automatic fix"
                 end
       record(finding, outcome)
@@ -90,6 +107,9 @@ module ApiDocsAudit
       when "root_key" then add_root(finding)
       when "missing_returns_model_fits" then add_returns(finding)
       when "missing_returns_no_model" then add_model_returns(finding)
+      when "string_should_be_datetime" then set_type(finding[:model], finding[:field], finding[:observed])
+      when "untyped_object"
+        finding[:observed].is_a?(String) ? set_ref(finding[:model], finding[:field], finding[:observed]) : "choose a model"
       else "decided by hand"
       end
     end
@@ -111,6 +131,40 @@ module ApiDocsAudit
         updated = text if updated.nil?
         shift = (description && description.start < list.finish) ? updated.length - text.length : 0
         append_items(updated, list, missing, shift)
+      end
+    end
+
+    # Documents a plain string field as "datetime" or "date", keeping null
+    # (design D6 of type-timestamps-and-nested-objects)
+    def set_type(model, field, type)
+      return "unknown type #{type}" unless %w[datetime date].include?(type)
+
+      edit_types(model, field) do |type_node, text|
+        replace_type_name(text, type_node, %w[string], type)
+      end
+    end
+
+    # Refers an untyped object field, or each item of an untyped list, to a
+    # model, keeping its description. array: nil follows what is documented.
+    def set_ref(model, field, target, array: nil)
+      return "model not found" unless model && @docs.model?(model)
+      return "#{target} not found" unless @docs.model?(target)
+
+      edit_definitions(model) do |text, region|
+        member = property_container(region, field.split("."))
+        next nil unless member&.value.is_a?(JsonScanner::Object)
+
+        list = member.value.members["items"]
+        if list && array != false
+          next nil unless list.value.is_a?(JsonScanner::Object) && object_type?(list.value)
+
+          splice(text, list.value.start, list.value.finish, %({ "$ref": #{JSON.generate(target)} }))
+        elsif !list && array != true
+          type = member.value.members["type"]
+          next nil unless type && object_type?(member.value)
+
+          splice(text, type.key_start, type.value.finish, %("$ref": #{JSON.generate(target)}))
+        end
       end
     end
 
@@ -462,6 +516,14 @@ module ApiDocsAudit
     def longest_run(raw, tokens)
       runs = tokens.slice_when { |left, right| !raw[left.end(0)...right.begin(0)].match?(LIST_GAP) }.to_a
       runs.max_by(&:size) || []
+    end
+
+    # Documented as "object" and nothing more, never null
+    def object_type?(object)
+      type = object.members["type"]&.value
+      return false unless type.is_a?(JsonScanner::Str) && type.value == "object"
+
+      (object.members.keys - %w[type description example]).empty?
     end
 
     def replace_type_name(text, node, from, to)

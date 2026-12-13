@@ -11,8 +11,8 @@
 #
 # Column types come from a schema-only dump, such as pg_dump --schema-only, by
 # default db/structure.sql, or from db/migrate when there is none. Also checks the enum values the code gives each
-# documented field, integer fields whose column or code makes them floats, and
-# model names defined twice. Exits non-zero when a finding isn't listed in
+# documented field, integer fields whose column or code makes them floats,
+# timestamp columns documented as plain strings, and model names defined twice. Exits non-zero when a finding isn't listed in
 # lib/api_docs_audit/exceptions.yml, other than unchecked_enum and
 # unsourced_value notes, and lists entries that match nothing.
 
@@ -94,8 +94,10 @@ comparison = ApiDocsAudit::Comparison.new(
 enum_values = ApiDocsAudit::EnumValues.new(docs:, index:, traces:)
 # Integer fields that hold floats, and model names defined twice (D8, D9)
 number_types = ApiDocsAudit::NumberTypes.new(docs:, values: enum_values, columns:)
+# Timestamp columns documented as plain strings (type-timestamps-and-nested-objects D1)
+timestamp_types = ApiDocsAudit::TimestampTypes.new(docs:, columns:)
 all_findings = comparison.findings + enum_values.findings + enum_values.unsourced(comparison.seen_values) +
-               number_types.findings + number_types.duplicates
+               number_types.findings + number_types.duplicates + timestamp_types.findings
 
 actions = docs.actions.map do |action|
   trace = traces[action.key] || {}

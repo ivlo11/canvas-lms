@@ -26,6 +26,8 @@ require "json"
 # script/api_docs_audit. Records hold key names and JSON type names only: never
 # headers or tokens, and no values except those of fields the action documents
 # with allowed values, when the value is a short lowercase word (design D1).
+# A string shaped as an ISO 8601 timestamp is recorded as "string:timestamp",
+# or "string:date" for a date alone, without its value.
 # Runs only when API_RESPONSE_RECORD is set, to a directory or to "1" for the
 # default directory.
 module ApiResponseRecorder
@@ -38,6 +40,9 @@ module ApiResponseRecorder
   KEY_NAME = /\A[A-Za-z_][A-Za-z0-9_-]{0,63}\z/
   LONG_HEX_RUN = /\h{16}/
   DYNAMIC_KEY = "*"
+  # A date and time with a zone, as Canvas renders a timestamp column
+  TIMESTAMP = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})\z/
+  DATE = /\A\d{4}-\d{2}-\d{2}\z/
   ROLE_PRECEDENCE = {
     "TeacherEnrollment" => "teacher",
     "TaEnrollment" => "ta",
@@ -147,6 +152,16 @@ module ApiResponseRecorder
       end
     end
 
+    # The type recorded for a value: its JSON type, and for a string, whether
+    # it is shaped as a timestamp or a date
+    def field_type(value)
+      return type_of(value) unless value.is_a?(String)
+      return "string:timestamp" if value.match?(TIMESTAMP)
+      return "string:date" if value.match?(DATE)
+
+      "string"
+    end
+
     def container_of(json)
       case json
       when Hash then "object"
@@ -164,13 +179,13 @@ module ApiResponseRecorder
       when Hash
         value.each do |key, item|
           item_path = path.empty? ? key_name(key) : "#{path}.#{key_name(key)}"
-          (fields[item_path] ||= []) << type_of(item)
+          (fields[item_path] ||= []) << field_type(item)
           walk(item, item_path, fields, depth + 1)
         end
       when Array
         item_path = "#{path}[]"
         value.first(MAX_ARRAY_ITEMS).each do |item|
-          (fields[item_path] ||= []) << type_of(item)
+          (fields[item_path] ||= []) << field_type(item)
           walk(item, item_path, fields, depth + 1)
         end
       end

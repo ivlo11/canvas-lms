@@ -8,9 +8,9 @@ what the API returns. Each one fails only on findings that
 | Check | Runs | Needs a database | Catches |
 |---|---|---|---|
 | `Lint/ApiDocs` cop | `script/rlint` and the pre-commit hook, on changed controllers; CI on every controller | No | An `@API` action with no `@returns` or with the same `@returns` twice, and `@model` JSON that doesn't parse |
-| `script/api_docs_lint` | CI, and the pre-commit hook when enabled | No | Docs that a change makes disagree with the traced code, enum values the code gives a field that its `allowableValues` leave out, integer fields that hold floats, and model names defined twice |
+| `script/api_docs_lint` | CI, and the pre-commit hook when enabled | No | Docs that a change makes disagree with the traced code, enum values the code gives a field that its `allowableValues` leave out, integer fields that hold floats, timestamp columns documented as plain strings, and model names defined twice |
 | Response check | API specs, when `API_DOCS_CHECK` is set | Yes | Fields, types, nulls and enum values a spec response has but the docs don't |
-| `script/api_docs_audit` | Manually | Recorded responses | All of the above, across every action |
+| `script/api_docs_audit` | Manually | Recorded responses | All of the above, across every action, plus timestamps seen only in responses and untyped objects that match a model |
 
 ## The cop
 
@@ -83,6 +83,18 @@ the first wherever it's referenced. The lint reports `duplicate_model` for a nam
 defined in two files with different properties. Rename one, with a prefix naming
 its controller's resource, such as `CoursePaceModuleItem`.
 
+### Timestamps
+
+The client parses a field documented as `datetime` or `date` into a datetime or
+a date, and leaves a plain `string` as text. The lint reports
+`string_should_be_datetime` for a field documented as a plain `string`, with no
+`format`, when the documented model's column of that name is a timestamp or a
+date. Column types come from `db/migrate` or `--structure`, as for number types.
+A column on the model's own table is an automatic fix. A documented model with no
+table of its name is checked against every table with a column of that name,
+which must all be the same kind; those findings are for review. Document the
+field as `datetime`, or `date` for a date column, keeping `null` if it has it.
+
 The pre-commit hook runs it when `CANVAS_API_DOCS_LINT=1` is set and a staged file
 is under `app/controllers`, `app/models`, `app/serializers`, `db/migrate`,
 `lib/api`, `lib/api_docs_audit` or `lib/schemas/docs`. It takes 20 to 50
@@ -104,7 +116,7 @@ API_DOCS_CHECK=1 bin/rspec spec/apis/v1/conversations_api_spec.rb
 ```
 
 A single response can't show that a documented field is missing, so that's left to
-the full audit. Responses requested with string ids aren't checked.
+the full audit, as are timestamps seen only in responses and untyped objects. Responses requested with string ids aren't checked.
 
 ## The full audit
 
@@ -114,7 +126,11 @@ on one process, so it runs manually.
 1. Record spec responses. Records hold key names and type names only, except for
    fields documented with `allowableValues`: for those, a value that is a short
    lowercase word of letters, digits and underscores is kept, so the audit can
-   compare values. Anything else in such a field is recorded as its type.
+   compare values. Anything else in such a field is recorded as its type. A
+   string that is an ISO 8601 date and time with a zone is recorded as
+   `string:timestamp`, and a date alone as `string:date`, without its value.
+   Keys inside objects and lists are recorded as paths, such as
+   `[].teachers[].display_name`.
 
    ```sh
    API_RESPONSE_RECORD=1 bin/rspec spec/apis spec/controllers
@@ -134,6 +150,17 @@ on one process, so it runs manually.
    script/api_docs_audit --structure tmp/api_docs_audit/structure.sql
    ```
 
+Besides the checks above, the audit reports two findings that need responses:
+
+- `string_should_be_datetime` from responses: a field documented as a plain
+  `string`, with no column, that every response, at least two, showed with the
+  same timestamp or date shape. Probes don't mark timestamps, so only recorded
+  spec responses count.
+- `untyped_object`: a field documented as `object`, or a list of `object`, with
+  no properties, whose recorded keys, at least three, are all properties of a
+  documented model. When several models hold them, the finding lists every
+  candidate.
+
 `--structure` takes a schema-only dump, such as
 `pg_dump --schema-only --no-owner canvas_development`, for column types. Without
 it, and with `db/structure.sql` empty, column types come from `db/migrate`. The audit
@@ -149,6 +176,8 @@ the file can shrink.
    script/api_docs_sweep --apply                       # automatic fixes
    script/api_docs_sweep --review --only undocumented_value,integer_should_be_number --apply
    script/api_docs_sweep --renames tmp/api_docs_audit/renames.yml --apply
+   script/api_docs_sweep --review --only string_should_be_datetime,untyped_object \
+     --choices tmp/api_docs_audit/choices.yml --apply
    ```
 
    `--review` applies decided review findings: an enum value is added to
@@ -158,6 +187,12 @@ the file can shrink.
    `"id"`, and the `$ref`s, `@returns` and `[Name]` lists in that file.
    Rename duplicates first and audit again: a duplicate hides the other
    definition's fields from every check.
+
+   A timestamp becomes `datetime` or `date`. An untyped object becomes a `$ref`
+   to its model, or a list's items do, keeping its description. Review each
+   `untyped_object` before applying it. For one listing several candidates, name
+   the model in a choices file, a YAML list of `{ model, field, to }`; the sweep
+   skips it otherwise. List a rejected finding in the exceptions file.
 
 ## The exceptions file
 

@@ -258,4 +258,50 @@ describe ApiDocsAudit::Lint do
       expect(later.run.map(&:kind)).not_to include("duplicate_model")
     end
   end
+
+  describe "timestamps" do
+    def due_controller(type)
+      <<~RUBY
+        # @model Submission
+        #   { "properties": { "id": { "type": "integer" }, "cached_due_date": { "type": "#{type}" } } }
+        class SubmissionsController < ApplicationController
+          # @API Show a submission
+          # @returns Submission
+          def show
+            render json: {}
+          end
+        end
+      RUBY
+    end
+
+    before do
+      write("db/migrate/20260101000000_create_submissions.rb", <<~RUBY)
+        class CreateSubmissions < ActiveRecord::Migration[7.0]
+          def change
+            create_table :submissions do |t|
+              t.datetime :cached_due_date
+            end
+          end
+        end
+      RUBY
+      write("app/controllers/submissions_controller.rb", due_controller("datetime"))
+      commit("submissions")
+    end
+
+    it "reports a timestamp column the change documents as a string" do
+      write("app/controllers/submissions_controller.rb", due_controller("string"))
+
+      expect(lint.run.map { |finding| finding.to_h.slice(:kind, :model, :field, :evidence, :source) }).to eql(
+        [{ kind: "string_should_be_datetime", model: "Submission", field: "cached_due_date", evidence: "column", source: "submissions.cached_due_date" }]
+      )
+    end
+
+    it "doesn't report a field the base already documented as a string" do
+      write("app/controllers/submissions_controller.rb", due_controller("string"))
+      commit("documented as a string")
+      write("app/controllers/submissions_controller.rb", "# changed\n#{due_controller("string")}")
+
+      expect(lint.run.map(&:kind)).not_to include("string_should_be_datetime")
+    end
+  end
 end

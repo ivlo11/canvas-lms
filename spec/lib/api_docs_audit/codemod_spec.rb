@@ -331,6 +331,76 @@ describe ApiDocsAudit::Codemod do
     end
   end
 
+  describe "#set_type and #set_ref" do
+    let(:controller) do
+      <<~RUBY
+        # @model Widget
+        #     {
+        #       "properties": {
+        #         "due": { "type": ["string", "null"] },
+        #         "starts_on": { "description": "The day it starts", "type": "string" },
+        #         "owner": {
+        #           "description": "Who owns it",
+        #           "type": "object"
+        #         },
+        #         "owners": { "type": "array", "items": { "type": "object" } },
+        #         "parts": { "type": "array", "items": { "type": "object", "properties": { "id": {} } } }
+        #       }
+        #     }
+        #
+        # @model Person
+        #     { "properties": { "id": { "type": "integer" } } }
+        class WidgetsController < ApplicationController
+        end
+      RUBY
+    end
+
+    it "documents a string as a datetime or a date, keeping null" do
+      codemod.set_type("Widget", "due", "datetime")
+      codemod.set_type("Widget", "starts_on", "date")
+      expect(codemod.contents(path)).to include('"due": { "type": ["datetime", "null"] }', '"starts_on": { "description": "The day it starts", "type": "date" }')
+    end
+
+    it "refers an untyped object, or the items of an untyped list, to a model" do
+      expect(codemod.set_ref("Widget", "owner", "Person")).to be(:applied)
+      expect(codemod.set_ref("Widget", "owners", "Person", array: true)).to be(:applied)
+      text = codemod.contents(path)
+      expect(text).to include(%(#         "owner": {\n#           "description": "Who owns it",\n#           "$ref": "Person"\n#         },))
+      expect(text).to include('"owners": { "type": "array", "items": { "$ref": "Person" } }')
+    end
+
+    it "leaves objects that document their properties, and unknown models" do
+      expect(codemod.set_ref("Widget", "parts", "Person")).to eql("nothing to change")
+      expect(codemod.set_ref("Widget", "owner", "Ghost")).to eql("Ghost not found")
+      expect(codemod.set_ref("Widget", "owners", "Person", array: false)).to eql("nothing to change")
+    end
+
+    it "applies reviewed findings" do
+      codemod.apply_review([{ kind: "string_should_be_datetime", apply: "review", model: "Widget", field: "due", observed: "datetime" },
+                            { kind: "untyped_object", apply: "review", model: "Widget", field: "owners", observed: "Person" }])
+      expect(codemod.result.applied.size).to be(2)
+      expect(codemod.contents(path)).to include('"due": { "type": ["datetime", "null"] }', '"items": { "$ref": "Person" }')
+    end
+
+    it "skips an ambiguous finding until a reviewer chooses one of its candidates" do
+      finding = { kind: "untyped_object", apply: "review", model: "Widget", field: "owners", observed: %w[Person Robot] }
+      codemod.apply_review([finding])
+      expect(codemod.result.skipped.pluck(:outcome)).to eql(["choose a model"])
+
+      expect(described_class.choose(finding, { %w[Widget owners] => "Ghost" })).to eql(finding)
+      chosen = described_class.choose(finding, { %w[Widget owners] => "Person" })
+      expect(chosen[:observed]).to eql("Person")
+      fresh = described_class.new(source, docs)
+      fresh.apply_review([chosen])
+      expect(fresh.contents(path)).to include('"items": { "$ref": "Person" }')
+    end
+
+    it "reads choices from a file" do
+      write("choices.yml", "- { model: Widget, field: owners, to: Person }\n")
+      expect(described_class.load_choices(File.join(root, "choices.yml"))).to eql({ %w[Widget owners] => "Person" })
+    end
+  end
+
   describe "#write!" do
     it "writes only when asked, and only changed files" do
       apply(kind: "integer_should_be_number", model: "Widget", field: "weight")
