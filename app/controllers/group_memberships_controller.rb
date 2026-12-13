@@ -43,14 +43,16 @@
 #           "type": "integer"
 #         },
 #         "workflow_state": {
-#           "description": "The current state of the membership. Current possible values are 'accepted', 'invited', and 'requested'",
+#           "description": "The current state of the membership. Current possible values are 'accepted', 'invited', 'requested', 'deleted', and 'rejected'",
 #           "example": "accepted",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
 #               "accepted",
 #               "invited",
-#               "requested"
+#               "requested",
+#               "deleted",
+#               "rejected"
 #             ]
 #           }
 #         },

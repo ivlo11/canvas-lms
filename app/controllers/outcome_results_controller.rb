@@ -143,9 +143,9 @@
 #       }
 #     }
 #
-# @model OutcomeAlignment
+# @model OutcomeResultAlignment
 #     {
-#       "id": "OutcomeAlignment",
+#       "id": "OutcomeResultAlignment",
 #       "description": "An asset aligned with this outcome",
 #       "properties": {
 #         "id": {
@@ -410,7 +410,7 @@ class OutcomeResultsController < ApplicationController
   #        "outcome_paths": [OutcomePath]
   #
   #        // (Optional) Included if include[] has outcomes.alignments
-  #        "outcomes.alignments": [OutcomeAlignment]
+  #        "outcomes.alignments": [OutcomeResultAlignment]
   #      }
   #    }
   # @returns OutcomeResultsRollupsResponse

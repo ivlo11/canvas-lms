@@ -84,9 +84,9 @@
 #       }
 #     }
 #
-# @model RubricRating
+# @model AssignmentRubricRating
 #     {
-#       "id": "RubricRating",
+#       "id": "AssignmentRubricRating",
 #       "description": "",
 #       "properties": {
 #         "points": {
@@ -117,7 +117,7 @@
 #       "properties": {
 #         "points": {
 #           "example": 10,
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "id": {
 #           "description": "The id of rubric criteria.",
@@ -148,7 +148,7 @@
 #         },
 #         "ratings": {
 #           "type": "array",
-#           "items": { "$ref": "RubricRating" }
+#           "items": { "$ref": "AssignmentRubricRating" }
 #         },
 #         "ignore_for_scoring": {
 #           "type": "boolean",
@@ -481,7 +481,7 @@
 #           "type": ["number", "null"]
 #         },
 #         "submission_types": {
-#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'discussion_topic', 'online_quiz', 'on_paper', 'none', 'external_tool', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
+#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'discussion_topic', 'online_quiz', 'on_paper', 'none', 'external_tool', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation', 'ams', 'attendance', 'peer_review', 'wiki_page'",
 #           "example": ["online_text_entry"],
 #           "type": "array",
 #           "items": {"type": "string"},
@@ -497,7 +497,11 @@
 #               "online_url",
 #               "online_upload",
 #               "media_recording",
-#               "student_annotation"
+#               "student_annotation",
+#               "ams",
+#               "attendance",
+#               "peer_review",
+#               "wiki_page"
 #             ]
 #           }
 #         },
@@ -507,7 +511,7 @@
 #           "type": "boolean"
 #         },
 #         "grading_type": {
-#           "description": "The type of grading the assignment receives; one of 'pass_fail', 'percent', 'letter_grade', 'gpa_scale', 'points'",
+#           "description": "The type of grading the assignment receives; one of 'pass_fail', 'percent', 'letter_grade', 'gpa_scale', 'points', 'not_graded'",
 #           "example": "points",
 #           "type": ["string", "null"],
 #           "allowableValues": {
@@ -516,7 +520,8 @@
 #               "percent",
 #               "letter_grade",
 #               "gpa_scale",
-#               "points"
+#               "points",
+#               "not_graded"
 #             ]
 #           }
 #         },

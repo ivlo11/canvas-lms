@@ -25,9 +25,9 @@ module Lti
   # user session like normal developer keys do. Requires the account lookup scope on
   # the LTI key.
   #
-  # @model Account
+  # @model LtiAccount
   #     {
-  #       "id": "Account",
+  #       "id": "LtiAccount",
   #       "description": "",
   #       "properties": {
   #         "id": {
@@ -87,7 +87,7 @@ module Lti
     # @API Get account
     # Retrieve information on an individual account, given by local or global ID.
     #
-    # @returns Account
+    # @returns LtiAccount
     def show
       # sending read_only=true; sending false would give more fields but passes the
       # nil session in to extensions' extend_account_json() which may not be safe

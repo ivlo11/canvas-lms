@@ -98,15 +98,15 @@ module Lti
   #         "attachments": {
   #           "description": "Files that are attached to the submission",
   #           "type": "array",
-  #           "items": { "$ref": "File" }
+  #           "items": { "$ref": "LtiSubmissionFile" }
   #         },
   #         "id": { "type": "integer" }
   #       }
   #     }
   #
-  # @model File
+  # @model LtiSubmissionFile
   #     {
-  #       "id": "File",
+  #       "id": "LtiSubmissionFile",
   #       "description": "",
   #       "properties": {
   #         "size": {

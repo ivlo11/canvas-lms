@@ -111,13 +111,14 @@
 #           "type": "string"
 #         },
 #         "editor": {
-#           "description": "The editor used to create and edit this page. May be one of 'rce' or 'block_editor'.",
+#           "description": "The editor used to create and edit this page. May be one of 'rce', 'block_editor' or 'block_content_editor'.",
 #           "example": "rce",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
 #               "rce",
-#               "block_editor"
+#               "block_editor",
+#               "block_content_editor"
 #             ]
 #           }
 #         },

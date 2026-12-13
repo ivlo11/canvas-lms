@@ -44,12 +44,12 @@
 #         "min_score": {
 #           "description": "minimum score required to complete (only present when type == 'min_score')",
 #           "example": 10,
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "min_percentage": {
 #           "description": "minimum percentage required to complete (only present when type == 'min_percentage')",
 #           "example": 70,
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "completed": {
 #           "description": "whether the calling user has met this requirement (Optional; present only if the caller is a student or if the optional parameter 'student_id' is included)",
@@ -66,7 +66,7 @@
 #       "properties": {
 #         "points_possible": {
 #           "example": 20,
-#           "type": "integer"
+#           "type": "number"
 #         },
 #         "due_at": {
 #           "example": "2012-12-31T06:00:00-06:00",

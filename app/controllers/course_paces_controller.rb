@@ -95,7 +95,7 @@
 #         "modules": {
 #           "description": "list of modules and items for this course pace",
 #           "type": "array",
-#           "modules": { "$ref": "Module" }
+#           "modules": { "$ref": "CoursePaceModule" }
 #         },
 #         "progress": {
 #           "description": "progress of pace publishing",
@@ -103,9 +103,9 @@
 #         }
 #       }
 #     }
-# @model Module
+# @model CoursePaceModule
 #     {
-#       "id": "Module",
+#       "id": "CoursePaceModule",
 #       "description": "",
 #       "properties": {
 #         "id": {
@@ -126,7 +126,7 @@
 #         "items" : {
 #           "description": "list of module items",
 #           "type": "array",
-#           "items": { "$ref": "ModuleItem" }
+#           "items": { "$ref": "CoursePaceModuleItem" }
 #         },
 #         "context_id": {
 #           "description": "the ID of the context for this course pace",
@@ -162,9 +162,9 @@
 #         "unpublish_warning": { "type": "boolean" }
 #       }
 #     }
-# @model ModuleItem
+# @model CoursePaceModuleItem
 #     {
-#       "id": "ModuleItem",
+#       "id": "CoursePaceModuleItem",
 #       "description": "",
 #       "properties": {
 #         "id": {
@@ -279,7 +279,7 @@
 #           "type": ["number", "null"]
 #         },
 #         "workflow_state": {
-#           "description": "the state of the job one of 'queued', 'running', 'completed', 'failed'",
+#           "description": "the state of the job one of 'queued', 'running', 'completed', 'failed', 'canceled', 'waiting_for_external_tool'",
 #           "example": "completed",
 #           "type": "string",
 #           "allowableValues": {
@@ -287,7 +287,9 @@
 #               "queued",
 #               "running",
 #               "completed",
-#               "failed"
+#               "failed",
+#               "canceled",
+#               "waiting_for_external_tool"
 #             ]
 #           }
 #         },

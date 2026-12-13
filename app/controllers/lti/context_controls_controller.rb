@@ -95,7 +95,7 @@ module Lti
   #           "description": "The state of the object",
   #           "example": "active",
   #           "type": "string",
-  #           "enum": ["active", "deleted"]
+  #           "enum": ["active", "deleted", "deleted_with_context"]
   #         },
   #         "created_at": {
   #           "description": "Timestamp of the object's creation",

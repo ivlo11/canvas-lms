@@ -74,7 +74,8 @@
 #               "created",
 #               "importing",
 #               "succeeded",
-#               "failed"
+#               "failed",
+#               "initializing"
 #             ]
 #           }
 #         },

@@ -73,13 +73,14 @@
 #           "type": ["datetime", "null"]
 #         },
 #         "workflow_state": {
-#           "description": "The current state of the communication channel. Possible values are: 'unconfirmed' or 'active'.",
+#           "description": "The current state of the communication channel. Possible values are: 'unconfirmed', 'active' or 'retired'.",
 #           "example": "active",
 #           "type": "string",
 #           "allowableValues": {
 #             "values": [
 #               "unconfirmed",
-#               "active"
+#               "active",
+#               "retired"
 #             ]
 #           }
 #         },

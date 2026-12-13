@@ -87,7 +87,8 @@
 #               "n_mastery",
 #               "latest",
 #               "highest",
-#               "average"
+#               "average",
+#               "standard_decaying_average"
 #             ]
 #           }
 #         },

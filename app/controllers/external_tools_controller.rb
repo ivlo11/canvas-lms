@@ -75,7 +75,7 @@
 #           "description": "How much user information to send to the external tool",
 #           "example": "anonymous",
 #           "type": "string",
-#           "enum": ["anonymous", "name_only", "email_only", "public"]
+#           "enum": ["anonymous", "name_only", "email_only", "public", "deleted"]
 #         },
 #         "custom_fields": {
 #           "description": "Custom fields that will be sent to the tool consumer",
@@ -86,7 +86,7 @@
 #           "description": "The current state of the external tool",
 #           "example": "public",
 #           "type": "string",
-#           "enum": ["public", "anonymous", "deleted"]
+#           "enum": ["public", "anonymous", "deleted", "email_only", "name_only"]
 #         },
 #         "is_rce_favorite": {
 #           "description": "Boolean determining whether this tool should be in a preferred location in the RCE. Only present if the tool can be an RCE favorite.",

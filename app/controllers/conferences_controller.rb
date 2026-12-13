@@ -78,7 +78,7 @@
 #         "duration": {
 #           "description": "The expected duration the conference is supposed to last",
 #           "example": 60,
-#           "type": ["integer", "null"]
+#           "type": ["number", "null"]
 #         },
 #         "ended_at": {
 #           "description": "The date that the conference ended at, null if it hasn't ended",

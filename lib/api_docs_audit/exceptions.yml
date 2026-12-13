@@ -8,6 +8,9 @@
 #   notation           the documentation notation can't express it, such as a
 #                      nullable model reference, keys that are ids or a
 #                      response with no body
+#   not_returned       a value the code holds that the API filters out or
+#                      renames, or a value mined from another field with the
+#                      same name
 #   needs_description  added from responses, still without a description; a
 #                      to-do list that never matches a finding
 - model: AccessToken
@@ -3571,7 +3574,7 @@
   field: name
   reason: unverifiable
 - kind: unseen_field
-  model: FeatureFlag
+  model: LtiFeatureFlag
   field: name
   reason: unverifiable
 - kind: unseen_field
@@ -3653,10 +3656,6 @@
 - kind: unseen_field
   model: LineItem
   field: https://canvas.instructure.com/lti/submission_type
-  reason: unverifiable
-- kind: unseen_field
-  model: LockInfo
-  field: manually_locked
   reason: unverifiable
 - kind: unseen_field
   model: Lti_LaunchDefinition
@@ -3805,46 +3804,6 @@
 - kind: unseen_field
   model: MediaTrack
   field: webvtt_content
-  reason: unverifiable
-- kind: unseen_field
-  model: Module
-  field: context_id
-  reason: unverifiable
-- kind: unseen_field
-  model: Module
-  field: context_type
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: assignment_link
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: assignment_title
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: course_pace_id
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: duration
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: module_item_id
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: module_item_type
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: points_possible
-  reason: unverifiable
-- kind: unseen_field
-  model: ModuleItem
-  field: root_account_id
   reason: unverifiable
 - kind: unseen_field
   model: MultipleGradeableStudent
@@ -4018,3 +3977,95 @@
   model: WebZipExport
   field: zip_attachment
   reason: unverifiable
+# Values mined from other fields of the same name
+- kind: undocumented_value
+  evidence: mined
+  model: AccountNotification
+  field: icon
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: Collaborator
+  field: type
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: CommunicationChannel
+  field: type
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: ContextExternalTool
+  field: version
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: ContextExternalToolPlacement
+  field: default
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: ContextExternalToolPlacement
+  field: display_type
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: ContextExternalToolPlacement
+  field: visibility
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: Group
+  field: role
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: FeatureFlag
+  field: context_type
+  reason: not_returned
+- kind: undocumented_value
+  evidence: mined
+  model: FeatureFlag
+  field: state
+  reason: not_returned
+# States lib/api/v1/content_migration.rb and the course API rename
+- kind: undocumented_value
+  model: ContentMigration
+  field: workflow_state
+  observed: created
+  reason: not_returned
+- kind: undocumented_value
+  model: ContentMigration
+  field: workflow_state
+  observed: exported
+  reason: not_returned
+- kind: undocumented_value
+  model: ContentMigration
+  field: workflow_state
+  observed: exporting
+  reason: not_returned
+- kind: undocumented_value
+  model: ContentMigration
+  field: workflow_state
+  observed: imported
+  reason: not_returned
+- kind: undocumented_value
+  model: ContentMigration
+  field: workflow_state
+  observed: importing
+  reason: not_returned
+- kind: undocumented_value
+  model: ContentMigration
+  field: workflow_state
+  observed: pre_process_error
+  reason: not_returned
+- kind: undocumented_value
+  model: Course
+  field: workflow_state
+  observed: claimed
+  reason: not_returned
+- kind: undocumented_value
+  model: Course
+  field: workflow_state
+  observed: created
+  reason: not_returned

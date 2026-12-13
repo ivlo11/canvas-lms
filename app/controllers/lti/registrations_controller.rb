@@ -103,7 +103,8 @@
 #           "enum":
 #           [
 #             "active",
-#             "deleted"
+#             "deleted",
+#             "inactive"
 #           ]
 #         },
 #         "created_at": {

@@ -22,9 +22,9 @@
 #
 # API for accessing course reports.
 #
-# @model Report
+# @model CourseReport
 #     {
-#       "id": "Report",
+#       "id": "CourseReport",
 #       "properties": {
 #         "id": {
 #           "description": "The unique identifier for the report.",
@@ -63,7 +63,7 @@
 #         "parameters": {
 #           "description": "The report parameters",
 #           "example": {"course_id": 2, "start_at": "2012-07-13T10:55:20-06:00", "end_at": "2012-07-13T10:55:20-06:00"},
-#           "$ref": "ReportParameters"
+#           "$ref": "CourseReportParameters"
 #         },
 #         "progress": {
 #           "description": "The progress of the report",
@@ -80,9 +80,9 @@
 #       }
 #     }
 #
-# @model ReportParameters
+# @model CourseReportParameters
 #     {
-#       "id": "ReportParameters",
+#       "id": "CourseReportParameters",
 #       "description": "The parameters returned will vary for each report.",
 #       "properties": {
 #         "enrollment_term_id": { "type": ["integer", "string"] },
@@ -105,7 +105,7 @@ class CourseReportsController < ApplicationController
   #     curl -H 'Authorization: Bearer <token>' \
   #          https://<canvas>/api/v1/courses/<course_id>/reports/<report_type>/<report_id>
   #
-  # @returns Report
+  # @returns CourseReport
   #
   def show
     report = @context.course_reports.active.find(params[:id])
@@ -130,7 +130,7 @@ class CourseReportsController < ApplicationController
   #   Note: this parameter has been listed to serve as an example and may not be
   #   valid for every report.
   #
-  # @returns Report
+  # @returns CourseReport
   #
   def create
     return render json: { error: "invalid context type" }, status: :bad_request unless @context.is_a? Course
@@ -157,7 +157,7 @@ class CourseReportsController < ApplicationController
   #     curl -H 'Authorization: Bearer <token>' \
   #          https://<canvas>/api/v1/courses/<course_id>/reports/<report_type>
   #
-  # @returns Report
+  # @returns CourseReport
   #
   def last
     report = @context.course_reports.active.where(user: @current_user, report_type: params[:report_type]).by_recency.take

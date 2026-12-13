@@ -218,7 +218,7 @@
 #           "description": "Current processing status of the query",
 #           "example": "finished",
 #           "type": "string",
-#           "enum": ["queued", "processing", "finished", "failed"]
+#           "enum": ["queued", "processing", "finished", "failed", "running"]
 #         },
 #         "format": {
 #           "description": "The format that results will be returned in",
