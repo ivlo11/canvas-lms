@@ -62,7 +62,7 @@
 #           "description": "an array of the graders who were responsible for the submissions in this response. the submissions are grouped according to the person who graded them and the assignment they were submitted for.",
 #           "example": [],
 #           "type": "array",
-#           "items": { "type": "object" }
+#           "items": { "$ref": "Grader" }
 #         }
 #       }
 #     }
@@ -205,7 +205,7 @@
 #         "redo_request": { "type": "boolean" },
 #         "seconds_late": { "type": "integer" },
 #         "sticker": {},
-#         "submitted_at": { "type": ["string", "null"] }
+#         "submitted_at": { "type": ["datetime", "null"] }
 #       }
 #     }
 # @model SubmissionHistory

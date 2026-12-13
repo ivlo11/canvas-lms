@@ -97,10 +97,10 @@
 #           "type": "boolean"
 #         },
 #         "completion": {},
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "message": {},
 #         "tag": { "type": "string" },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_id": { "type": "integer" },
 #         "workflow_state": { "type": "string" }
 #       }

@@ -217,7 +217,7 @@
 #           "example": "true",
 #           "type": "boolean"
 #         },
-#         "cached_due_date": { "type": ["string", "null"] },
+#         "cached_due_date": { "type": ["datetime", "null"] },
 #         "custom_grade_status_id": { "type": ["integer", "null"] },
 #         "entered_grade": { "type": ["string", "null"] },
 #         "entered_score": { "type": ["number", "null"] },
@@ -227,7 +227,7 @@
 #         "external_tool_url": { "type": "string" },
 #         "grading_status": { "type": "string" },
 #         "group": { "type": "object" },
-#         "media_comment": { "type": "object" },
+#         "media_comment": { "$ref": "MediaComment" },
 #         "provisional_grades": { "type": "array", "items": { "type": "object" } },
 #         "rubric_assessment": { "type": "object" },
 #         "student_entered_score": { "type": ["number", "null"] },
@@ -235,7 +235,7 @@
 #         "submission_status": { "type": "string" },
 #         "computed_current_score": { "type": "number" },
 #         "computed_final_score": { "type": "number" },
-#         "discussion_entries": { "type": "array", "items": { "type": "object" } },
+#         "discussion_entries": { "type": "array", "items": { "$ref": "DiscussionEntry" } },
 #         "has_originality_report": { "type": "boolean" },
 #         "has_peer_review_submission": { "type": "boolean" },
 #         "integration_id": { "type": ["string", "null"] },
@@ -249,7 +249,7 @@
 #         "context_type": { "type": "string" },
 #         "conversation_id": { "type": "integer" },
 #         "course_id": { "type": "integer" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "discussion_topic_id": { "type": "integer" },
 #         "latest_messages": { "type": "array", "items": { "type": "object" } },
 #         "message": { "type": ["string", "null"] },
@@ -264,13 +264,13 @@
 #         "title": { "type": "string" },
 #         "total_root_discussion_entries": { "type": "integer" },
 #         "type": { "type": "string" },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_has_posted": {},
 #         "full_rubric_assessment": { "type": "object" },
 #         "has_sub_assignment_submissions": { "type": "boolean" },
 #         "sub_assignment_submissions": { "type": "array", "items": { "type": "object" } },
 #         "vericite_data": { "type": "object" },
-#         "all_submissions": { "type": "array", "items": { "type": "object" } }
+#         "all_submissions": { "type": "array", "items": { "$ref": "Submission" } }
 #       }
 #     }
 #
@@ -329,7 +329,7 @@
 #       "id": "SubmissionsCreateFileResponse",
 #       "properties": {
 #         "file_param": { "type": ["string", "null"] },
-#         "progress": { "type": "object" },
+#         "progress": { "$ref": "Progress" },
 #         "upload_params": { "type": "object" },
 #         "upload_url": { "type": "string" }
 #       }
@@ -878,11 +878,11 @@ class SubmissionsApiController < ApplicationController
   #         "type": "integer",
   #         "format": "int64"
   #       },
-  #       "created_at": { "type": "string" },
+  #       "created_at": { "type": "datetime" },
   #       "hide_points": { "type": "boolean" },
   #       "root_account_id": { "type": "integer" },
   #       "rubric_assessment_imports_id": { "type": ["integer", "null"] },
-  #       "updated_at": { "type": "string" },
+  #       "updated_at": { "type": "datetime" },
   #       "user_id": { "type": "integer" },
   #     }
   #  }

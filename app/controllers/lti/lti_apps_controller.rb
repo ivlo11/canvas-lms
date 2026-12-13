@@ -63,7 +63,7 @@ module Lti
   #       "context_name": {
   #         "description": "The name of the account or course where the tool is deployed. Only included if requested via include_context_name parameter.",
   #         "example": "My Institution",
-  #         "type": "string"
+  #         "type": ["string", "null"]
   #       }
   #     }
   #   }

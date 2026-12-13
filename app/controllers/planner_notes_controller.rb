@@ -84,9 +84,9 @@
 #           "example": "https://canvas.example.com/api/v1/courses/1578941/assignments/131072",
 #           "type": "string"
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "details": { "type": ["string", "null"] },
-#         "updated_at": { "type": "string" }
+#         "updated_at": { "type": "datetime" }
 #       }
 #     }
 #

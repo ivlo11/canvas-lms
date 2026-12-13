@@ -75,17 +75,17 @@
 #         "sis_account_id": {
 #           "description": "The account's identifier in the Student Information System. Only included if the user has permission to view SIS information.",
 #           "example": "123xyz",
-#           "type": "string"
+#           "type": ["string", "null"]
 #         },
 #         "integration_id": {
 #           "description": "The account's identifier in the Student Information System. Only included if the user has permission to view SIS information.",
 #           "example": "123xyz",
-#           "type": "string"
+#           "type": ["string", "null"]
 #         },
 #         "sis_import_id": {
 #           "description": "The id of the SIS import if created through SIS. Only included if the user has permission to manage SIS information.",
 #           "example": "12",
-#           "type": "integer"
+#           "type": ["integer", "null"]
 #         },
 #         "course_count": {
 #           "description": "The number of courses directly under the account (available via include)",

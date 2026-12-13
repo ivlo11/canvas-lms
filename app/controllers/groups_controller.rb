@@ -145,14 +145,14 @@
 #           "type": "boolean"
 #         },
 #         "concluded": { "type": "boolean" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "has_submission": { "type": "boolean" },
 #         "leader": {},
 #         "max_membership": { "type": ["integer", "null"] },
 #         "account_id": { "type": "integer" },
 #         "group_category": { "type": ["object", "null"] },
 #         "is_favorite": { "type": "boolean" },
-#         "tabs": { "type": "array", "items": { "type": "object" } }
+#         "tabs": { "type": "array", "items": { "$ref": "Tab" } }
 #       }
 #     }
 #
@@ -161,7 +161,7 @@
 #       "id": "GroupsCreateFileResponse",
 #       "properties": {
 #         "file_param": { "type": "string" },
-#         "progress": { "type": "object" },
+#         "progress": { "$ref": "Progress" },
 #         "upload_params": { "type": "object" },
 #         "upload_url": { "type": "string" }
 #       }
@@ -180,7 +180,7 @@
 #       "id": "GroupsActivityStreamResponse",
 #       "properties": {
 #         "context_type": { "type": "string" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "discussion_topic_id": { "type": "integer" },
 #         "group_id": { "type": "integer" },
 #         "html_url": { "type": "string" },
@@ -192,7 +192,7 @@
 #         "title": { "type": "string" },
 #         "total_root_discussion_entries": { "type": "integer" },
 #         "type": { "type": "string" },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_has_posted": {}
 #       }
 #     }

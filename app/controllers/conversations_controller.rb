@@ -116,8 +116,8 @@
 #         },
 #         "context_code": { "type": ["string", "null"] },
 #         "last_authored_message": { "type": ["string", "null"] },
-#         "last_authored_message_at": { "type": ["string", "null"] },
-#         "last_message_at": { "type": ["string", "null"] },
+#         "last_authored_message_at": { "type": ["datetime", "null"] },
+#         "last_message_at": { "type": ["datetime", "null"] },
 #         "messages": { "type": "array", "items": { "type": "object" } },
 #         "cannot_reply": { "type": "boolean" },
 #         "submissions": { "type": "array" }

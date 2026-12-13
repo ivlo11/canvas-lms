@@ -61,7 +61,7 @@
 #         "unlock_at": {
 #           "description": "(Optional) the date this module will unlock",
 #           "example": "2012-12-31T06:00:00-06:00",
-#           "type": "datetime"
+#           "type": ["datetime", "null"]
 #         },
 #         "require_sequential_progress": {
 #           "description": "Whether module items must be unlocked in order",
@@ -109,7 +109,7 @@
 #         },
 #         "completed_at": {
 #           "description": "the date the calling user completed the module (Optional; present only if the caller is a student or if the optional parameter 'student_id' is included)",
-#           "type": "datetime"
+#           "type": ["datetime", "null"]
 #         },
 #         "publish_final_grade": {
 #           "description": "if the student's final grade for the course should be published to the SIS upon completion of this module",

@@ -23,7 +23,7 @@
 #     {
 #       "id": "RubricsCreateResponse",
 #       "properties": {
-#         "rubric": { "type": "object" },
+#         "rubric": { "$ref": "Rubric" },
 #         "rubric_association": { "type": "object" }
 #       }
 #     }

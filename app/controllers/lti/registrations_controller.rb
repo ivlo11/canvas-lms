@@ -110,12 +110,12 @@
 #         "created_at": {
 #           "description": "Timestamp of the registration's creation",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "updated_at": {
 #           "description": "Timestamp of the registration's last update",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "created_by": {
 #           "description": "The user that created this registration. Not always present. If a string, this registration was created by Instructure.",
@@ -152,8 +152,8 @@
 #         "overlay": { "type": "object" },
 #         "pending_update": { "type": ["string", "null"] },
 #         "reinstall_disabled": { "type": ["boolean", "null"] },
-#         "overlaid_configuration": { "type": "object" },
-#         "overlaid_legacy_configuration": { "type": "object" }
+#         "overlaid_configuration": { "$ref": "Lti_ToolConfiguration" },
+#         "overlaid_legacy_configuration": { "$ref": "Lti_LegacyConfiguration" }
 #       }
 #     }
 #
@@ -196,12 +196,12 @@
 #         "created_at": {
 #           "description": "Timestamp of the binding's creation",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "updated_at": {
 #           "description": "Timestamp of the binding's last update",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "created_by": {
 #           "description": "The user that created this binding. If a string, this binding was created by Instructure.",
@@ -305,7 +305,7 @@
 #                   "text": {
 #                     "description": "The text of the link to the tool (if applicable).",
 #                     "example": "Hello World",
-#                     "type": "object"
+#                     "type": "string"
 #                   },
 #                   "labels": {
 #                     "description": "Canvas-specific i18n for placement text. See the Navigation Placement docs.",
@@ -928,12 +928,12 @@
 #         "created_at": {
 #           "description": "Timestamp of the version's creation",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "updated_at": {
 #           "description": "Timestamp of the version's last update",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "caused_by_reset": {
 #           "description": "Whether or not this change was caused by a reset of the tool's configuration",
@@ -1009,10 +1009,10 @@
 #           "type": "array",
 #           "items": { "$ref": "Lti::Deployment" }
 #         },
-#         "accepted_at": { "type": ["string", "null"] },
-#         "internal_lti_configuration": { "type": "object" },
+#         "accepted_at": { "type": ["date", "null"] },
+#         "internal_lti_configuration": { "$ref": "Lti_ToolConfiguration" },
 #         "reinstall": { "type": "boolean" },
-#         "rejected_at": { "type": ["string", "null"] },
+#         "rejected_at": { "type": ["date", "null"] },
 #         "status": { "type": "string" },
 #         "tool_initiated": { "type": "boolean" },
 #         "uuid": { "type": "string" }
@@ -1181,19 +1181,19 @@
 #     {
 #       "id": "Lti::RegistrationUpdateRequest",
 #       "properties": {
-#         "accepted_at": { "type": ["string", "null"] },
+#         "accepted_at": { "type": ["date", "null"] },
 #         "comment": {},
-#         "created_at": { "type": "string" },
-#         "created_by": { "type": "object" },
+#         "created_at": { "type": "datetime" },
+#         "created_by": { "$ref": "User" },
 #         "id": { "type": "integer" },
-#         "internal_lti_configuration": { "type": "object" },
+#         "internal_lti_configuration": { "$ref": "Lti_ToolConfiguration" },
 #         "lti_registration_id": { "type": "integer" },
 #         "reinstall": { "type": "boolean" },
-#         "rejected_at": { "type": ["string", "null"] },
+#         "rejected_at": { "type": ["date", "null"] },
 #         "root_account_id": { "type": "integer" },
 #         "status": { "type": "string" },
 #         "tool_initiated": { "type": "boolean" },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "uuid": { "type": "string" }
 #       }
 #     }

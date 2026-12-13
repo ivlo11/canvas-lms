@@ -29,7 +29,7 @@
 #         "resource_name": { "type": "string" },
 #         "resource_scan_path": { "type": "string" },
 #         "resource_type": {},
-#         "resource_updated_at": { "type": "string" },
+#         "resource_updated_at": { "type": "datetime" },
 #         "resource_url": { "type": "string" },
 #         "resource_workflow_state": { "type": "string" },
 #         "workflow_state": { "type": "string" }

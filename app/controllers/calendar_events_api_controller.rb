@@ -214,12 +214,12 @@ require "rrule"
 #         "type": { "type": "string" },
 #         "reserve_comments": { "type": "string" },
 #         "assignment": { "type": "object" },
-#         "assignment_overrides": { "type": "array", "items": { "type": "object" } },
+#         "assignment_overrides": { "type": "array", "items": { "$ref": "AssignmentOverride" } },
 #         "lock_info": { "type": "object" },
 #         "sub_assignment": { "type": "object" },
-#         "sub_assignment_overrides": { "type": "array", "items": { "type": "object" } },
+#         "sub_assignment_overrides": { "type": "array", "items": { "$ref": "AssignmentOverride" } },
 #         "submission_types": { "type": "string" },
-#         "web_conference": { "type": "object" }
+#         "web_conference": { "$ref": "Conference" }
 #       }
 #     }
 #

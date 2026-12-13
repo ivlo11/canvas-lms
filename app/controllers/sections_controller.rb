@@ -89,7 +89,7 @@
 #           "type": "array",
 #           "items": { "$ref": "User" }
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "permissions": { "type": "object" }
 #       }
 #     }

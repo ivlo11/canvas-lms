@@ -97,18 +97,16 @@ require "benchmark"
 #         },
 #         "user": {
 #           "description": "The author's display information (id, display_name, avatar_image_url, html_url, pronouns, anonymous_id).",
-#           "type": "object"
+#           "$ref": "UserDisplay"
 #         },
 #         "attachment": {
 #           "description": "The file attached to the entry, if any.",
-#           "type": "object"
+#           "$ref": "File"
 #         },
 #         "attachments": {
 #           "description": "The files attached to the entry, if any.",
 #           "type": "array",
-#           "items": {
-#             "type": "object"
-#           }
+#           "items": { "$ref": "File" }
 #         },
 #         "recent_replies": {
 #           "description": "The 10 most recent replies for a root entry, newest first. Present only if there is at least one reply.",
@@ -171,7 +169,7 @@ require "benchmark"
 #       "properties": {
 #         "entry_ratings": { "type": "object" },
 #         "forced_entries": { "type": "array" },
-#         "new_entries": { "type": "array", "items": { "type": "object" } },
+#         "new_entries": { "type": "array", "items": { "$ref": "DiscussionEntry" } },
 #         "participants": { "type": "array", "items": { "type": "object" } },
 #         "unread_entries": { "type": "array", "items": { "type": "integer" } },
 #         "view": { "type": "array", "items": { "type": "object" } }

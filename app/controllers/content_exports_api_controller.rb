@@ -84,8 +84,8 @@
 #           }
 #         },
 #         "course_id": { "type": "integer" },
-#         "migrated_assignment": { "type": "array", "items": { "type": "object" } },
-#         "migrated_quiz": { "type": "array", "items": { "type": "object" } }
+#         "migrated_assignment": { "type": "array", "items": { "$ref": "Assignment" } },
+#         "migrated_quiz": { "type": "array", "items": { "$ref": "Quiz" } }
 #       }
 #     }
 #

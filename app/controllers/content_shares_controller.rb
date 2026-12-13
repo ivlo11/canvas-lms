@@ -67,7 +67,7 @@
 #           "description": "An Array of users the content is shared with.  This field is provided only to senders; an empty array will be returned for the receiving users.",
 #           "example": [{"id": 1, "display_name": "Jon Snow", "avatar_image_url": "http:\/\/localhost:3000\/image_url2", "html_url": "http:\/\/localhost:3000\/users\/2"}],
 #           "type": "array",
-#           "items": {"type": "object"}
+#           "items": { "$ref": "UserDisplay" }
 #         },
 #         "source_course": {
 #           "description": "The course the content was originally shared from.",

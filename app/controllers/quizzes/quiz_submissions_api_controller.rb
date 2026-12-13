@@ -154,7 +154,7 @@
 #     {
 #       "id": "QuizzesQuizSubmissionsTimeResponse",
 #       "properties": {
-#         "end_at": { "type": ["string", "null"] },
+#         "end_at": { "type": ["datetime", "null"] },
 #         "time_left": { "type": ["integer", "null"] }
 #       }
 #     }

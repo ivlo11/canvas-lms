@@ -69,8 +69,8 @@ module Lti
     #            "example": "https://my.tool.url/launch",
     #            "type": "string"
     #          },
-    #          "endDateTime": { "type": "string" },
-    #          "startDateTime": { "type": "string" }
+    #          "endDateTime": { "type": "datetime" },
+    #          "startDateTime": { "type": "datetime" }
     #       }
     #     }
     class LineItemsController < ApplicationController

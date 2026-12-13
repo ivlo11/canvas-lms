@@ -71,7 +71,7 @@
 #           "example": 4,
 #           "type": ["integer", "null"]
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "sis_group_id": {},
 #         "invalid_user_ids": { "type": "array", "items": { "type": "integer" } },
 #         "membership_errors": { "type": "array", "items": { "type": "object" } },

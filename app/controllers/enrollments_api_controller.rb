@@ -365,10 +365,10 @@
 #           },
 #           "computed_current_letter_grade": { "type": ["string", "null"] },
 #           "multiple_grading_periods_enabled": { "type": "boolean" },
-#           "observed_user": { "type": "object" },
+#           "observed_user": { "$ref": "User" },
 #           "temporary_enrollment_display_state": { "type": "string" },
 #           "temporary_enrollment_pairing_id": { "type": "integer" },
-#           "temporary_enrollment_provider": { "type": "object" },
+#           "temporary_enrollment_provider": { "$ref": "User" },
 #           "temporary_enrollment_source_user_id": { "type": "integer" }
 #         }
 #       }

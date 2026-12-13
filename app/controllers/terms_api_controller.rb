@@ -75,7 +75,7 @@
 #           "example": "80",
 #           "type": "integer"
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "grading_period_group_id": { "type": ["integer", "null"] }
 #       }
 #     }

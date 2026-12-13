@@ -189,7 +189,7 @@
 #          "example": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
 #          "type": ["string", "null"]
 #        },
-#        "developer_key_account_binding": { "type": "object" },
+#        "developer_key_account_binding": { "$ref": "DeveloperKeyAccountBinding" },
 #        "inherited_from": { "type": "string" },
 #        "lti_registration_id": { "type": ["integer", "null"] },
 #        "lti_registration_workflow_state": { "type": "string" }

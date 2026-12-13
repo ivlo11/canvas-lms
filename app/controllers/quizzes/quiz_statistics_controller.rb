@@ -140,7 +140,7 @@
 #         "incorrect_student_count": { "type": "integer" },
 #         "incorrect_student_ratio": { "type": "number" },
 #         "middle_student_count": { "type": "integer" },
-#         "point_biserials": { "type": "array", "items": { "type": "object" } },
+#         "point_biserials": { "type": "array", "items": { "$ref": "QuizStatisticsAnswerPointBiserial" } },
 #         "point_distribution": { "type": "array", "items": { "type": "object" } },
 #         "position": { "type": "integer" },
 #         "question_text": { "type": "string" },
@@ -201,7 +201,7 @@
 #         "point_biserial": {
 #           "description": "The point biserial value for this answer. Value ranges between -1 and 1.",
 #           "example": -0.802955068546966,
-#           "type": "number"
+#           "type": ["number", "null"]
 #         },
 #         "correct": {
 #           "description": "Convenience attribute that denotes whether this is the correct answer as opposed to being a distractor. This is mutually exclusive with the `distractor` value",

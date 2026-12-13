@@ -35,12 +35,12 @@
 #           "example": "active",
 #           "type": "string"
 #         },
-#         "created_at": { "type": ["string", "null"] },
+#         "created_at": { "type": ["datetime", "null"] },
 #         "created_by_id": { "type": ["integer", "null"] },
 #         "deleted_by_id": { "type": ["integer", "null"] },
 #         "ending_enrollment_state": { "type": ["string", "null"] },
 #         "root_account_id": { "type": "integer" },
-#         "updated_at": { "type": ["string", "null"] }
+#         "updated_at": { "type": ["datetime", "null"] }
 #       }
 #     }
 #

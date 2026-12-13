@@ -23,7 +23,7 @@
 #     {
 #       "id": "ContentImportsCopyCourseStatusResponse",
 #       "properties": {
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "id": { "type": "integer" },
 #         "progress": { "type": ["number", "null"] },
 #         "status_url": { "type": "string" },

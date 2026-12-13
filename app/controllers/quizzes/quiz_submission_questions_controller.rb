@@ -76,7 +76,7 @@
 #     {
 #       "id": "QuizzesQuizSubmissionQuestionsFlagResponse",
 #       "properties": {
-#         "quiz_submission_questions": { "type": "array", "items": { "type": "object" } }
+#         "quiz_submission_questions": { "type": "array", "items": { "$ref": "QuizSubmissionQuestion" } }
 #       }
 #     }
 #

@@ -85,7 +85,7 @@
 #         "association_count": { "type": "integer" },
 #         "button_display": { "type": "string" },
 #         "context_code": { "type": "string" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "description": { "type": ["string", "null"] },
 #         "hide_points": { "type": "boolean" },
 #         "migration_id": { "type": ["string", "null"] },
@@ -94,10 +94,10 @@
 #         "root_account_id": { "type": "integer" },
 #         "rubric_id": { "type": ["integer", "null"] },
 #         "rubric_imports_id": { "type": ["integer", "null"] },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_id": { "type": ["integer", "null"] },
 #         "workflow_state": { "type": "string" },
-#         "criteria": { "type": ["array", "null"], "items": { "type": "object" } },
+#         "criteria": { "type": ["array", "null"], "items": { "$ref": "RubricCriterion" } },
 #         "permissions": { "type": "object" }
 #       }
 #     }
@@ -130,7 +130,11 @@
 #           "description": "the possible ratings for this Criterion",
 #           "type": "array",
 #           "items": { "$ref": "RubricRating" }
-#         }
+#         },
+#         "generated": { "type": "boolean" },
+#         "ignore_for_scoring": { "type": "boolean" },
+#         "learning_outcome_id": { "type": "integer" },
+#         "mastery_points": { "type": ["number", "null"] }
 #       }
 #     }
 #
@@ -219,11 +223,11 @@
 #           "type": "array",
 #           "items": { "type": "string" }
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "hide_points": { "type": "boolean" },
 #         "root_account_id": { "type": "integer" },
 #         "rubric_assessment_imports_id": { "type": ["integer", "null"] },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "user_id": { "type": "integer" }
 #       }
 #     }
@@ -284,10 +288,10 @@
 #         "context_code": { "type": "string" },
 #         "context_id": { "type": "integer" },
 #         "context_type": { "type": "string" },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "root_account_id": { "type": "integer" },
 #         "title": { "type": "string" },
-#         "updated_at": { "type": "string" },
+#         "updated_at": { "type": "datetime" },
 #         "url": { "type": ["string", "null"] },
 #         "workflow_state": { "type": "string" },
 #         "assessment_requests": { "type": "array" },
@@ -326,14 +330,14 @@
 #         "account_id": { "type": ["integer", "null"] },
 #         "attachment_id": {},
 #         "course_id": { "type": ["integer", "null"] },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "error_count": { "type": "integer" },
 #         "error_data": {},
 #         "id": { "type": "integer" },
 #         "progress": { "type": "integer" },
 #         "root_account_id": { "type": "integer" },
-#         "updated_at": { "type": "string" },
-#         "user": { "type": "object" },
+#         "updated_at": { "type": "datetime" },
+#         "user": { "$ref": "User" },
 #         "user_id": { "type": "integer" },
 #         "workflow_state": { "type": "string" }
 #       }

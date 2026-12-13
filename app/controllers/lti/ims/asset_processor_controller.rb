@@ -31,7 +31,7 @@ module Lti::IMS
   #         "priority": { "type": "integer" },
   #         "processingProgress": { "type": "string" },
   #         "result": { "type": "string" },
-  #         "timestamp": { "type": "string" },
+  #         "timestamp": { "type": "datetime" },
   #         "title": { "type": "string" },
   #         "type": { "type": "string" },
   #         "visibleToOwner": { "type": "boolean" }

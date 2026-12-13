@@ -84,10 +84,10 @@
 #             ]
 #           }
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "last_bounce_summary": {},
-#         "last_suppression_bounce_at": { "type": ["string", "null"] },
-#         "last_transient_bounce_at": { "type": ["string", "null"] },
+#         "last_suppression_bounce_at": { "type": ["datetime", "null"] },
+#         "last_transient_bounce_at": { "type": ["datetime", "null"] },
 #         "last_transient_bounce_summary": {}
 #       }
 #     }

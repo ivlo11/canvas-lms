@@ -91,7 +91,10 @@
 #         "lock_info": {
 #           "example": {"asset_string": "assignment_4", "unlock_at": "2012-12-31T06:00:00-06:00", "lock_at": "2012-12-31T06:00:00-06:00", "context_module": {}},
 #           "$ref": "LockInfo"
-#         }
+#         },
+#         "display_name": { "type": "string" },
+#         "thumbnail_url": { "type": "string" },
+#         "usage_rights": { "type": "object" }
 #       }
 #     }
 #
@@ -165,12 +168,12 @@
 #         "external_url": {
 #           "description": "(only for 'ExternalUrl' and 'ExternalTool' types) external url that the item points to",
 #           "example": "https://www.example.com/externalurl",
-#           "type": "string"
+#           "type": ["string", "null"]
 #         },
 #         "new_tab": {
 #           "description": "(only for 'ExternalTool' type) whether the external tool opens in a new tab",
 #           "example": false,
-#           "type": "boolean"
+#           "type": ["boolean", "null"]
 #         },
 #         "completion_requirement": {
 #           "description": "Completion requirement for this module item",
@@ -192,7 +195,7 @@
 #         "publish_at": {},
 #         "quiz_lti": { "type": "boolean" },
 #         "unpublishable": { "type": "boolean" },
-#         "created": { "type": "array", "items": { "type": "object" } },
+#         "created": { "type": "array", "items": { "$ref": "ModuleItem" } },
 #         "errors": { "type": "array", "items": { "type": "object" } }
 #       }
 #     }
@@ -251,8 +254,8 @@
 #     {
 #       "id": "ContextModuleItemsSelectMasteryPathResponse",
 #       "properties": {
-#         "assignments": { "type": "array", "items": { "type": "object" } },
-#         "items": { "type": "array", "items": { "type": "object" } },
+#         "assignments": { "type": "array", "items": { "$ref": "Assignment" } },
+#         "items": { "type": "array", "items": { "$ref": "ModuleItem" } },
 #         "meta": { "type": "object" }
 #       }
 #     }

@@ -95,7 +95,7 @@
 #         "course_id": { "type": "integer" },
 #         "permissions": { "type": "object" },
 #         "progress_id": { "type": "integer" },
-#         "updated_at": { "type": "string" }
+#         "updated_at": { "type": "datetime" }
 #       }
 #     }
 

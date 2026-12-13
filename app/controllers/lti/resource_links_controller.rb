@@ -114,12 +114,12 @@
 #         "created_at": {
 #           "description": "Timestamp of the resource link's creation",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "updated_at": {
 #           "description": "Timestamp of the resource link's last update",
 #           "example": "2024-01-01T00:00:00Z",
-#           "type": "string"
+#           "type": "datetime"
 #         },
 #         "workflow_state": {
 #           "description": "The state of the resource link",

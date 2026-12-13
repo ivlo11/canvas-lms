@@ -92,7 +92,7 @@
 #         "media_comment_id": { "type": ["string", "null"] },
 #         "media_comment_type": { "type": ["string", "null"] },
 #         "publishable": { "type": "boolean" },
-#         "attachments": { "type": "array", "items": { "type": "object" } }
+#         "attachments": { "type": "array", "items": { "$ref": "File" } }
 #       }
 #     }
 #

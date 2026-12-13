@@ -41,7 +41,7 @@
 #         "end_at": {
 #           "type": ["datetime", "null"]
 #         },
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "grading_period_group_id": {},
 #         "sis_import_id": {},
 #         "sis_term_id": {},
@@ -267,7 +267,7 @@
 #         "enrollments": {
 #           "description": "A list of enrollments linking the current user to the course. for student enrollments, grading information may be included if include[]=total_scores",
 #           "type": "array",
-#           "items": { "$ref": "Enrollment" }
+#           "items": { "$ref": "CourseEnrollment" }
 #         },
 #         "total_students": {
 #           "description": "optional: the total number of active and invited students in the course",
@@ -425,20 +425,198 @@
 #         "homeroom_course": { "type": "boolean" },
 #         "post_manually": { "type": "boolean" },
 #         "teacher_count": { "type": "integer" },
-#         "teachers": { "type": "array", "items": { "type": "object" } },
-#         "account": { "type": "object" },
+#         "teachers": { "type": "array", "items": { "$ref": "UserDisplay" } },
+#         "account": { "$ref": "Account" },
 #         "has_grading_periods": { "type": "boolean" },
 #         "has_weighted_grading_periods": { "type": "boolean" },
 #         "multiple_grading_periods_enabled": { "type": "boolean" },
 #         "sections": { "type": "array", "items": { "type": "object" } },
 #         "subaccount_id": { "type": "integer" },
 #         "subaccount_name": { "type": "string" },
-#         "tabs": { "type": "array", "items": { "type": "object" } },
-#         "conclude_at": { "type": ["string", "null"] },
+#         "tabs": { "type": "array", "items": { "$ref": "Tab" } },
+#         "conclude_at": { "type": ["datetime", "null"] },
 #         "global_id": { "type": "integer" },
 #         "syllabus_versions": { "type": "array", "items": { "type": "object" } },
 #         "term_name": { "type": "string" },
-#         "html_url": { "type": "string" }
+#         "html_url": {
+#           "description": "The URL of the course's page. The course API endpoints don't return it: it's included only in the common courses of a user profile in the web UI. Build it from the course ID otherwise.",
+#           "example": "https://canvas.instructure.com/courses/1",
+#           "type": "string"
+#         }
+#       }
+#     }
+#
+# @model CourseEnrollment
+#     {
+#       "id": "CourseEnrollment",
+#       "description": "The current user's enrollment in a course, as a course listing includes it. It is a summary, not an Enrollment.",
+#       "properties": {
+#         "type": {
+#           "description": "The kind of enrollment, as its SIS type.",
+#           "example": "student",
+#           "type": "string",
+#           "allowableValues": { "values": ["student", "teacher", "ta", "observer", "designer"] }
+#         },
+#         "role": {
+#           "description": "The name of the enrollment's role.",
+#           "example": "StudentEnrollment",
+#           "type": "string"
+#         },
+#         "role_id": {
+#           "description": "The ID of the enrollment's role.",
+#           "example": 3,
+#           "type": "integer"
+#         },
+#         "user_id": {
+#           "description": "The ID of the enrolled user.",
+#           "example": 1,
+#           "type": "integer"
+#         },
+#         "enrollment_state": {
+#           "description": "The state of the enrollment.",
+#           "example": "active",
+#           "type": "string"
+#         },
+#         "limit_privileges_to_course_section": {
+#           "description": "Whether the user can only see users and grades in their own sections.",
+#           "example": false,
+#           "type": "boolean"
+#         },
+#         "associated_user_id": {
+#           "description": "For an observer enrollment that observes a student, the ID of that student.",
+#           "example": 2,
+#           "type": ["integer", "null"]
+#         },
+#         "current_grading_period_id": {
+#           "description": "For a student enrollment, with include[]=current_grading_period_scores, the ID of the current grading period.",
+#           "example": 1,
+#           "type": ["integer", "null"]
+#         },
+#         "current_grading_period_title": {
+#           "description": "For a student enrollment, with include[]=current_grading_period_scores, the title of the current grading period.",
+#           "example": "Fall",
+#           "type": ["string", "null"]
+#         },
+#         "has_grading_periods": {
+#           "description": "For a student enrollment, with include[]=current_grading_period_scores, whether the course has grading periods.",
+#           "example": true,
+#           "type": "boolean"
+#         },
+#         "multiple_grading_periods_enabled": {
+#           "description": "The same as has_grading_periods, kept for backwards compatibility.",
+#           "example": true,
+#           "type": "boolean"
+#         },
+#         "totals_for_all_grading_periods_option": {
+#           "description": "For a student enrollment, with include[]=current_grading_period_scores, whether totals for all grading periods are shown.",
+#           "example": true,
+#           "type": "boolean"
+#         },
+#         "computed_current_score": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's current score or grade in the course.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "computed_current_grade": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's current score or grade in the course.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "unposted_current_score": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's current score or grade including unposted grades, for users who can manage or view all grades.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "unposted_current_grade": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's current score or grade including unposted grades, for users who can manage or view all grades.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "computed_final_score": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's final score or grade in the course.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "computed_final_grade": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's final score or grade in the course.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "unposted_final_score": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's final score or grade including unposted grades, for users who can manage or view all grades.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "unposted_final_grade": {
+#           "description": "With include[]=total_scores, for a student enrollment: The student's final score or grade including unposted grades, for users who can manage or view all grades.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "computed_current_letter_grade": {
+#           "description": "With include[]=total_scores, for a student enrollment, when the user can't view all grades: the letter grade for the current score, if quantitative data is restricted.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "override_score": {
+#           "description": "With include[]=total_scores, for a student enrollment, when the user can manage or view all grades: the course override score, if set.",
+#           "example": 95.0,
+#           "type": ["number", "null"]
+#         },
+#         "override_grade": {
+#           "description": "With include[]=total_scores, for a student enrollment, when the user can manage or view all grades: the course override grade, if set.",
+#           "example": "A",
+#           "type": ["string", "null"]
+#         },
+#         "current_period_computed_current_score": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's current score or grade in the current grading period.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "current_period_computed_current_grade": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's current score or grade in the current grading period.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "current_period_unposted_current_score": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's current score or grade in the current grading period including unposted grades, for users who can manage or view all grades.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "current_period_unposted_current_grade": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's current score or grade in the current grading period including unposted grades, for users who can manage or view all grades.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "current_period_computed_final_score": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's final score or grade in the current grading period.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "current_period_computed_final_grade": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's final score or grade in the current grading period.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "current_period_unposted_final_score": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's final score or grade in the current grading period including unposted grades, for users who can manage or view all grades.",
+#           "example": 90.25,
+#           "type": ["number", "null"]
+#         },
+#         "current_period_unposted_final_grade": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment: The student's final score or grade in the current grading period including unposted grades, for users who can manage or view all grades.",
+#           "example": "A-",
+#           "type": ["string", "null"]
+#         },
+#         "current_period_override_score": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment, when the user can manage or view all grades: the override score in the current grading period, if set.",
+#           "example": 95.0,
+#           "type": ["number", "null"]
+#         },
+#         "current_period_override_grade": {
+#           "description": "With include[]=current_grading_period_scores, for a student enrollment, when the user can manage or view all grades: the override grade in the current grading period, if set.",
+#           "example": "A",
+#           "type": ["string", "null"]
+#         }
 #       }
 #     }
 #

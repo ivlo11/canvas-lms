@@ -72,8 +72,8 @@
 #         "context_files": { "type": "array", "items": { "type": "object" } },
 #         "context_index_status": { "type": "string" },
 #         "context_ready": { "type": "boolean" },
-#         "created_at": { "type": "string" },
-#         "updated_at": { "type": "string" }
+#         "created_at": { "type": "datetime" },
+#         "updated_at": { "type": "datetime" }
 #       }
 #     }
 #
@@ -89,13 +89,13 @@
 #     {
 #       "id": "AiExperiencesAiConversationShowResponse",
 #       "properties": {
-#         "created_at": { "type": "string" },
+#         "created_at": { "type": "datetime" },
 #         "id": { "type": "integer" },
 #         "llm_conversation_id": { "type": "string" },
 #         "messages": { "type": "array", "items": { "type": "object" } },
 #         "progress": { "type": "object" },
-#         "student": { "type": "object" },
-#         "updated_at": { "type": "string" },
+#         "student": { "$ref": "User" },
+#         "updated_at": { "type": "datetime" },
 #         "user_id": { "type": "integer" },
 #         "workflow_state": { "type": "string" }
 #       }
