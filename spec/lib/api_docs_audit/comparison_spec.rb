@@ -340,4 +340,118 @@ describe ApiDocsAudit::Comparison do
       expect(comparison.seen_values.transform_values(&:to_a)).to eql({ %w[Widget size] => %w[small huge] })
     end
   end
+
+  describe "string_should_be_datetime from responses" do
+    let(:model) do
+      <<~RUBY
+        # @model Widget
+        #     {
+        #       "properties": {
+        #         "due": { "type": ["string", "null"] },
+        #         "starts_on": { "type": "string" },
+        #         "label": { "type": "string" },
+        #         "ends": { "type": "datetime" }
+        #       }
+        #     }
+      RUBY
+    end
+
+    def timestamps(*records, **)
+      findings(*records, **).select { |finding| finding.kind == "string_should_be_datetime" }.map { |finding| finding.to_h.slice(:model, :field, :observed, :evidence) }
+    end
+
+    it "reports a field every response showed as a timestamp" do
+      found = timestamps(record({ "[].due" => ["string:timestamp", "null"] }), record({ "[].due" => ["string:timestamp"] }, role: "student"))
+      expect(found).to eql([{ model: "Widget", field: "due", observed: "datetime", evidence: "response" }])
+    end
+
+    it "reports a field every response showed as a date as a date" do
+      found = timestamps(record({ "[].starts_on" => ["string:date"] }), record({ "[].starts_on" => ["string:date"] }, role: "student"))
+      expect(found.pluck(:observed)).to eql(["date"])
+    end
+
+    it "reports nothing for mixed strings" do
+      expect(timestamps(record({ "[].label" => ["string:timestamp"] }), record({ "[].label" => ["string"] }, role: "student"))).to be_empty
+    end
+
+    it "reports nothing from fewer than two responses" do
+      expect(timestamps(record({ "[].due" => ["string:timestamp"] }))).to be_empty
+    end
+
+    it "leaves a field with a column to the column check" do
+      columns = ApiDocsAudit::ColumnTypes.new("CREATE TABLE public.widgets (\n    due text\n);\n")
+      expect(timestamps(record({ "[].due" => ["string:timestamp"] }), record({ "[].due" => ["string:timestamp"] }, role: "student"), columns:)).to be_empty
+    end
+
+    it "ignores probes, which don't mark timestamps" do
+      probe = ApiDocsAudit::Evidence::Record.new("widgets", "show", "GET", 200, "admin", "list", true, false, { "[].due" => ["string"] }, true)
+      found = timestamps(record({ "[].due" => ["string:timestamp"] }), record({ "[].due" => ["string:timestamp"] }, role: "student"), probe)
+      expect(found.pluck(:field)).to eql(["due"])
+    end
+
+    it "treats a timestamp string as a string everywhere else" do
+      expect(kinds(record({ "[].due" => ["string:timestamp"], "[].ends" => ["string:timestamp"], "[].label" => ["string"] }))).to be_empty
+    end
+  end
+
+  describe "untyped_object" do
+    let(:model) do
+      <<~RUBY
+        # @model Widget
+        #     {
+        #       "properties": {
+        #         "owner": { "type": "object" },
+        #         "owners": { "type": "array", "items": { "type": "object" } },
+        #         "parts": { "type": "array", "items": { "type": "object" } },
+        #         "settings": { "type": "object", "key": { "type": "string" }, "value": { "type": "boolean" } }
+        #       }
+        #     }
+        #
+        # @model Person
+        #     { "properties": { "id": {}, "display_name": {}, "avatar_url": {}, "pronouns": {} } }
+        #
+        # @model Robot
+        #     { "properties": { "id": {}, "serial": {}, "model_name": {} } }
+        #
+        # @model Part
+        #     { "properties": { "id": {}, "serial": {}, "model_name": {}, "weight": {} } }
+      RUBY
+    end
+
+    def objects(*records)
+      findings(*records).select { |finding| finding.kind == "untyped_object" }.map { |finding| finding.to_h.slice(:model, :field, :observed, :fields) }
+    end
+
+    it "names the one model holding every key recorded in an object or a list of them" do
+      found = objects(
+        record({ "[].owner" => ["object"], "[].owner.id" => ["integer"], "[].owner.display_name" => ["string"] }),
+        record({ "[].owner" => ["object"],
+                 "[].owner.avatar_url" => ["string"],
+                 "[].owners" => ["array"],
+                 "[].owners[]" => ["object"],
+                 "[].owners[].id" => ["integer"],
+                 "[].owners[].display_name" => ["string"],
+                 "[].owners[].pronouns" => ["null"] },
+               role: "student")
+      )
+      expect(found).to eql([
+                             { model: "Widget", field: "owner", observed: "Person", fields: %w[avatar_url display_name id] },
+                             { model: "Widget", field: "owners", observed: "Person", fields: %w[display_name id pronouns] }
+                           ])
+    end
+
+    it "lists every candidate when more than one model holds the keys" do
+      found = objects(record({ "[].parts" => ["array"], "[].parts[]" => ["object"], "[].parts[].id" => ["integer"], "[].parts[].serial" => ["string"], "[].parts[].model_name" => ["string"] }))
+      expect(found).to eql([{ model: "Widget", field: "parts", observed: %w[Part Robot], fields: %w[id model_name serial] }])
+    end
+
+    it "reports nothing when no model holds the keys" do
+      expect(objects(record({ "[].owner" => ["object"], "[].owner.id" => ["integer"], "[].owner.display_name" => ["string"], "[].owner.secret" => ["string"] }))).to be_empty
+    end
+
+    it "reports nothing with fewer than three keys, or for a map" do
+      expect(objects(record({ "[].owner" => ["object"], "[].owner.id" => ["integer"], "[].owner.display_name" => ["string"] }))).to be_empty
+      expect(objects(record({ "[].settings" => ["object"], "[].settings.id" => ["boolean"], "[].settings.display_name" => ["boolean"], "[].settings.pronouns" => ["boolean"] }))).to be_empty
+    end
+  end
 end

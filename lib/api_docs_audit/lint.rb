@@ -27,7 +27,8 @@ module ApiDocsAudit
   # affected when its controller changed, or its trace reaches a changed helper
   # or serializer. Only findings the change introduces count, compared with the
   # same trace at the base ref, and the exceptions file still applies. Enum
-  # values the code gives a documented field are checked the same way.
+  # values the code gives a documented field, number types and timestamp
+  # columns are checked the same way.
   class Lint
     # Files a response shape can come from, and that the base checkout needs
     TRACED_PATHS = %w[lib app/controllers app/models/concerns app/serializers].freeze
@@ -59,7 +60,7 @@ module ApiDocsAudit
     end
 
     def run
-      trace_findings + value_findings + number_findings
+      trace_findings + value_findings + number_findings + timestamp_findings
     end
 
     private
@@ -108,7 +109,7 @@ module ApiDocsAudit
     def number_findings
       return [] unless changed_files.any? { |path| path.end_with?(".rb") && NUMBER_PATHS.any? { |prefix| path.start_with?("#{prefix}/") } }
 
-      head = NumberTypes.new(docs: head_docs, values: head_values, columns: @columns || ColumnTypes.from_migrations(Source.new(root:)))
+      head = NumberTypes.new(docs: head_docs, values: head_values, columns: @columns || head_columns)
       found = @exceptions.unlisted(head.findings + head.duplicates)
       return [] if found.empty?
 
@@ -119,6 +120,23 @@ module ApiDocsAudit
         old = base.findings(found.map(&:model).uniq) + base.duplicates
         found.reject { |finding| old.any? { |item| identity(item) == identity(finding) } }
       end
+    end
+
+    # Timestamp columns documented as plain strings that the change introduces
+    # (design D6 of type-timestamps-and-nested-objects)
+    def timestamp_findings
+      return [] unless changed_files.any? { |path| path.end_with?(".rb") && NUMBER_PATHS.any? { |prefix| path.start_with?("#{prefix}/") } }
+
+      found = @exceptions.unlisted(TimestampTypes.new(docs: head_docs, columns: @columns || head_columns).findings)
+      return [] if found.empty?
+
+      columns = @columns || ColumnTypes.from_migrations(Source.new(root:, ref: base))
+      old = TimestampTypes.new(docs: base_docs, columns:).findings(found.map(&:model).uniq)
+      found.reject { |finding| old.any? { |item| identity(item) == identity(finding) } }
+    end
+
+    def head_columns
+      @head_columns ||= ColumnTypes.from_migrations(Source.new(root:))
     end
 
     def head_values

@@ -29,6 +29,8 @@ describe ApiDocsAudit::ColumnTypes do
           group_weight double precision,
           deleted boolean DEFAULT false,
           created_at timestamp without time zone NOT NULL,
+          updated_at timestamp(6) with time zone NOT NULL,
+          due_on date,
           data jsonb
       );
       CREATE TABLE public.categories (
@@ -43,7 +45,14 @@ describe ApiDocsAudit::ColumnTypes do
       expect(columns.type_for("AssignmentGroup", "id")).to eql("integer")
       expect(columns.type_for("AssignmentGroup", "name")).to eql("string")
       expect(columns.type_for("AssignmentGroup", "deleted")).to eql("boolean")
-      expect(columns.type_for("AssignmentGroup", "created_at")).to eql("string")
+    end
+
+    it "gives timestamp and date columns their own types, which are strings in JSON" do
+      expect(columns.type_for("AssignmentGroup", "created_at")).to eql("datetime")
+      expect(columns.type_for("AssignmentGroup", "updated_at")).to eql("datetime")
+      expect(columns.type_for("AssignmentGroup", "due_on")).to eql("date")
+      expect(described_class.json_type("datetime")).to eql("string")
+      expect(described_class.json_type("number")).to eql("number")
     end
 
     it "pluralizes y" do
@@ -102,6 +111,8 @@ describe ApiDocsAudit::ColumnTypes do
               t.timestamps null: false
             end
             create_table "submissions" do |t|
+              t.datetime :cached_due_date
+              t.date :due_on
               t.integer :points_deducted
               t.integer :extra
             end
@@ -128,7 +139,9 @@ describe ApiDocsAudit::ColumnTypes do
       expect(columns.type_for("RubricAssessment", "score")).to eql("number")
       expect(columns.type_for("RubricAssessment", "assessment_type")).to eql("string")
       expect(columns.type_for("RubricAssessment", "user_id")).to eql("integer")
-      expect(columns.type_for("RubricAssessment", "created_at")).to eql("string")
+      expect(columns.type_for("RubricAssessment", "created_at")).to eql("datetime")
+      expect(columns.type_for("Submission", "cached_due_date")).to eql("datetime")
+      expect(columns.type_for("Submission", "due_on")).to eql("date")
       expect(columns.type_for("Submission", "points_deducted")).to eql("number")
       expect(columns.type_for("Submission", "late_score")).to eql("number")
       expect(columns.type_for("Submission", "extra")).to be_nil

@@ -51,6 +51,12 @@ module ApiDocsAudit
     }.freeze
     FIT_THRESHOLD = 0.5
     MIN_FIT_KEYS = 2
+    # A field is a timestamp from responses only when this many showed it
+    # (design D1), and an object matches a model only with this many keys (D3)
+    MIN_TIMESTAMP_RESPONSES = 2
+    MIN_OBJECT_KEYS = 3
+    # Recorded string shapes, and what each documents as
+    STRING_SHAPES = { "string:timestamp" => "datetime", "string:date" => "date" }.freeze
     # Keys most models have, which say nothing about which model a response is
     GENERIC_KEYS = %w[id created_at updated_at workflow_state user_id course_id account_id root_account_id context_id context_type progress message type url name title].freeze
 
@@ -67,6 +73,10 @@ module ApiDocsAudit
       @seen_properties = Hash.new { |hash, model| hash[model] = Set.new }
       # { [model, field] => values } recorded for documented enum fields
       @seen_values = Hash.new { |hash, key| hash[key] = Set.new }
+      # { [model, field] => { types:, responses: } } for fields documented as a
+      # plain string, and { [model, field] => keys } for untyped objects
+      @string_types = Hash.new { |hash, key| hash[key] = { types: Set.new, responses: 0 } }
+      @object_keys = Hash.new { |hash, key| hash[key] = Set.new }
     end
 
     # verified: a real successful response. static: only a trace. none: neither.
@@ -81,6 +91,8 @@ module ApiDocsAudit
     def run
       @docs.actions.each { |action| compare_action(action) }
       report_unseen_properties
+      report_timestamps
+      report_untyped_objects
       report_malformed_models
       self
     end
@@ -135,14 +147,20 @@ module ApiDocsAudit
       records.map(&:container).uniq
     end
 
-    def merged_fields(records, types: true)
+    # Types as JSON types: a timestamp string is a string. shapes: true keeps
+    # the shapes recorded for strings.
+    def merged_fields(records, types: true, shapes: false)
       merged = Hash.new { |hash, path| hash[path] = [] }
       records.each do |record|
         next if types && record.string_ids
 
-        record.fields.each { |path, seen| merged[path] |= seen }
+        record.fields.each { |path, seen| merged[path] |= shapes ? seen : json_types(seen) }
       end
       merged
+    end
+
+    def json_types(types)
+      types.map { |type| type.start_with?("string:") ? "string" : type }.uniq
     end
 
     def top_level(fields, prefix = "")
@@ -265,6 +283,45 @@ module ApiDocsAudit
       merged_fields(records, types: false).each_key { |path| note_seen(schema, path) }
       report_new_fields(action, schema, records, roles, trace)
       compare_values(action, schema, records, roles)
+      note_shapes(schema, records, typed)
+    end
+
+    # The string shapes and nested keys recorded for each documented field,
+    # across every action, for report_timestamps and report_untyped_objects
+    # Probes don't mark timestamp strings, so only recorded spec responses
+    # count toward a field's string shapes.
+    def note_shapes(schema, records, typed)
+      recorded = records.reject(&:probe)
+      shapes = merged_fields(recorded, shapes: true)
+      typed.each_key do |path|
+        next if tokens(path).last == "[]"
+
+        node = descend(schema, tokens(path))
+        next unless node.is_a?(Hash) && node[:schema] && node[:model]
+
+        key = [node[:model], node[:path].join(".")]
+        if TimestampTypes.plain_string?(node[:schema])
+          @string_types[key][:types].merge(shapes.fetch(path, []))
+          @string_types[key][:responses] += recorded.count { |record| !record.string_ids && record.fields.key?(path) }
+        elsif (prefix = untyped_object_prefix(node[:schema], path))
+          @object_keys[key].merge(top_level(typed, prefix).reject { |name| name == "*" })
+        end
+      end
+    end
+
+    # Where the keys of an untyped object, or of a list of them, are recorded
+    def untyped_object_prefix(schema, path)
+      return "#{path}." if untyped_object?(schema)
+
+      items = schema["items"]
+      "#{path}[]." if type_names(schema).include?("array") && items.is_a?(Hash) && untyped_object?(items)
+    end
+
+    # Documented as an object and nothing more: no properties, model or map
+    def untyped_object?(schema)
+      return false if %w[$ref properties key value additionalProperties].any? { |name| schema.key?(name) }
+
+      (type_names(schema) - ["null"]) == ["object"]
     end
 
     # A recorded value of a documented enum field that its allowed values lack
@@ -341,7 +398,7 @@ module ApiDocsAudit
       return nil unless @columns && model # rubocop:disable Style/ReturnNilInPredicateMethodDefinition
 
       type = @columns.type_for(model, column)
-      type ? conflicts.include?(type) : nil # rubocop:disable Style/ReturnNilInPredicateMethodDefinition
+      type ? conflicts.include?(ColumnTypes.json_type(type)) : nil # rubocop:disable Style/ReturnNilInPredicateMethodDefinition
     end
 
     def tokens(path)
@@ -481,6 +538,42 @@ module ApiDocsAudit
           @findings << Finding.new(nil, "unseen_field", "report", "response", model, field)
         end
       end
+    end
+
+    # string_should_be_datetime from responses (design D1): a field with no
+    # column, every recorded value of which had the same timestamp shape
+    def report_timestamps
+      @string_types.sort.each do |(model, field), seen|
+        next if seen[:responses] < MIN_TIMESTAMP_RESPONSES || @columns&.type_for(model, field)
+
+        types = seen[:types].to_a - ["null"]
+        next unless types.size == 1 && STRING_SHAPES.key?(types.first)
+
+        @findings << Finding.new(kind: TimestampTypes::KIND, apply: "review", evidence: "response", model:, field:, documented: "string", observed: STRING_SHAPES[types.first], source: "#{seen[:responses]} responses")
+      end
+    end
+
+    # untyped_object (design D3): an untyped object field whose recorded keys
+    # all belong to a documented model. observed names the model, or lists the
+    # candidates when several hold every key, for a reviewer to choose from.
+    def report_untyped_objects
+      @object_keys.sort.each do |(model, field), keys|
+        next if keys.size < MIN_OBJECT_KEYS
+
+        matches = object_models(keys.to_a)
+        next if matches.empty?
+
+        observed = (matches.size == 1) ? matches.first : matches.sort
+        @findings << Finding.new(kind: "untyped_object", apply: "review", evidence: "response", model:, field:, documented: "object", observed:, fields: keys.to_a.sort)
+      end
+    end
+
+    # The documented models holding every key, once per name
+    def object_models(keys)
+      @docs.definitions.keys.select do |name|
+        properties = @docs.model_properties(name)
+        properties.is_a?(Hash) && (keys - properties.keys).empty?
+      end.uniq
     end
 
     def report_malformed_models

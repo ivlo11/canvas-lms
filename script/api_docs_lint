@@ -5,8 +5,8 @@
 # can affect: actions in changed controllers, and actions whose responses come
 # from a changed helper in lib/api/v1, serializer or model definition. Also
 # checks the enum values the code gives each documented field against its
-# allowableValues, integer fields whose column or code makes them floats, and
-# model names defined twice. Reports only what the change introduces, compared
+# allowableValues, integer fields whose column or code makes them floats,
+# timestamp columns documented as plain strings, and model names defined twice. Reports only what the change introduces, compared
 # with the base ref, and skips findings listed in
 # lib/api_docs_audit/exceptions.yml. Needs no database.
 #
@@ -41,8 +41,8 @@ findings.each do |finding|
     puts "ERROR #{finding.action}: #{finding.kind} (#{detail})"
   elsif finding.kind == "duplicate_model"
     puts "ERROR #{finding.model}: duplicate_model (defined in #{finding.source})"
-  elsif finding.kind == "integer_should_be_number"
-    puts "ERROR #{finding.model}.#{finding.field}: integer_should_be_number (#{finding.evidence}: #{finding.source})"
+  elsif %w[integer_should_be_number string_should_be_datetime].include?(finding.kind)
+    puts "ERROR #{finding.model}.#{finding.field}: #{finding.kind} (#{finding.evidence}: #{finding.source})"
   else
     puts "ERROR #{finding.model}.#{finding.field}: #{finding.kind} (#{finding.evidence} value: #{finding.observed}, documented: #{finding.documented})"
   end
