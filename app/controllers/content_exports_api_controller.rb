@@ -38,7 +38,7 @@
 #           "type": "datetime"
 #         },
 #         "export_type": {
-#           "description": "the type of content migration: 'common_cartridge', 'qti', 'zip', 'user_data', 'quizzes2' or 'web_zip'",
+#           "description": "the type of content migration: 'common_cartridge', 'qti', 'zip', 'user_data', 'quizzes2', 'web_zip' or 'course_template_copy'",
 #           "example": "common_cartridge",
 #           "type": ["string", "null"],
 #           "allowableValues": {
@@ -48,7 +48,8 @@
 #               "zip",
 #               "user_data",
 #               "quizzes2",
-#               "web_zip"
+#               "web_zip",
+#               "course_template_copy"
 #             ]
 #           }
 #         },

@@ -101,9 +101,9 @@
 #       "description": "The parameters returned will vary for each report.",
 #       "properties": {
 #         "enrollment_term_id": {
-#           "description": "The canvas id of the term to get grades from",
+#           "description": "The canvas id of the term to get grades from. Returned as sent, so it can be a string, such as 'active_terms' or a comma-separated list of ids",
 #           "example": 2,
-#           "type": "integer"
+#           "type": ["integer", "string"]
 #         },
 #         "include_deleted": {
 #           "description": "If true, deleted objects will be included. If false, deleted objects will be omitted.",
