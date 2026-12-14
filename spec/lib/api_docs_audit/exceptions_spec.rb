@@ -48,6 +48,11 @@ describe ApiDocsAudit::Exceptions do
     it "fails on an unknown reason" do
       expect { described_class.new([{ "kind" => "new_field", "reason" => "later" }]) }.to raise_error(described_class::Error, /later/)
     end
+
+    it "fails and names an undocumented_value entry without a value" do
+      entry = { "kind" => "undocumented_value", "evidence" => "mined", "model" => "FeatureFlag", "field" => "state", "reason" => "not_returned" }
+      expect { described_class.new([entry]) }.to raise_error(described_class::Error, /observed value.*"model":"FeatureFlag","field":"state"/)
+    end
   end
 
   describe "#listed?" do
@@ -69,6 +74,12 @@ describe ApiDocsAudit::Exceptions do
       expect(listed.listed?(kind: "undocumented_value", model: "Submission", field: "workflow_state", observed: "pending_review", evidence: "declared")).to be(false)
     end
 
+    it "doesn't list a response holding a value an entry says isn't returned" do
+      listed = described_class.new([{ "kind" => "undocumented_value", "model" => "FeatureFlag", "field" => "state", "observed" => "hidden", "reason" => "not_returned" }])
+      expect(listed.listed?(kind: "undocumented_value", model: "FeatureFlag", field: "state", observed: "hidden", evidence: "mined")).to be(true)
+      expect(listed.listed?(kind: "undocumented_value", model: "FeatureFlag", field: "state", observed: "hidden", evidence: "response")).to be(false)
+    end
+
     it "never matches on a needs_description entry" do
       expect(exceptions.listed?(kind: "type_conflict", model: "Widget", field: "weight")).to be(false)
     end
@@ -78,6 +89,22 @@ describe ApiDocsAudit::Exceptions do
     it "returns the findings no entry covers" do
       findings = [{ kind: "new_field", model: "Widget", field: "secret" }, { kind: "new_field", model: "Widget", field: "name" }]
       expect(exceptions.unlisted(findings)).to eql([findings.last])
+    end
+  end
+
+  describe "#contradicted" do
+    let(:entry) { { "kind" => "undocumented_value", "model" => "FeatureFlag", "field" => "state", "observed" => "hidden", "reason" => "not_returned" } }
+    let(:listed) { described_class.new([entry, { "kind" => "undocumented_value", "model" => "Submission", "field" => "workflow_state", "observed" => "deleted", "reason" => "not_returned" }]) }
+
+    it "reports a not_returned entry whose value a recorded response holds" do
+      response = ApiDocsAudit::Comparison::Finding.new(action: "feature_flags#index", kind: "undocumented_value", evidence: "response", model: "FeatureFlag", field: "state", observed: "hidden", roles: ["admin"])
+      mined = ApiDocsAudit::Comparison::Finding.new(kind: "undocumented_value", evidence: "mined", model: "Submission", field: "workflow_state", observed: "deleted")
+
+      pairs = listed.contradicted([response, mined])
+      expect(pairs).to eql([[entry, response]])
+      expect(described_class.contradiction_findings(pairs).map { |finding| finding.to_h.slice(:kind, :model, :field, :observed, :roles) })
+        .to eq [{ kind: "contradicted_exception", model: "FeatureFlag", field: "state", observed: "hidden", roles: ["admin"] }]
+      expect(listed.unlisted([response, mined])).to eql([response])
     end
   end
 
