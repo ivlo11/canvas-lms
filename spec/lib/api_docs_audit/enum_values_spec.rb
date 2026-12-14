@@ -61,6 +61,10 @@ describe ApiDocsAudit::EnumValues do
     enum_values.values(model)[field]&.then { |found| [found.source, found.values] }
   end
 
+  def unscoped_of(model, field)
+    enum_values.values(model)[field]&.unscoped
+  end
+
   describe "#model_files" do
     it "matches a documented model to its class and the class's ancestors" do
       document("Assignment" => { "grading_type" => %w[points] })
@@ -154,7 +158,7 @@ describe ApiDocsAudit::EnumValues do
   end
 
   describe "mined values" do
-    it "collects literals assigned to or compared with the field, and constants found across the tree" do
+    it "collects literals assigned to or compared with the field, and keeps constants found across the tree apart" do
       document("Submission" => { "submission_type" => %w[online_upload] })
       write("app/models/submission.rb", <<~RUBY)
         class Submission < ActiveRecord::Base
@@ -172,7 +176,8 @@ describe ApiDocsAudit::EnumValues do
       RUBY
 
       expect(values_of("Submission", "submission_type"))
-        .to eq ["mined", %w[basic_lti_launch discussion_topic online_upload peer_review]]
+        .to eq ["mined", %w[basic_lti_launch discussion_topic online_upload]]
+      expect(unscoped_of("Submission", "submission_type")).to eq %w[peer_review]
     end
 
     it "collects string arrays in constants named after the field" do
@@ -184,7 +189,23 @@ describe ApiDocsAudit::EnumValues do
         end
       RUBY
 
-      expect(values_of("Assignment", "submission_types")).to eq ["mined", %w[ams online_quiz wiki_page]]
+      expect(unscoped_of("Assignment", "submission_types")).to eq %w[ams online_quiz wiki_page]
+    end
+
+    it "reads constants named after the field in a helper the model's actions reach" do
+      document("Assignment" => { "submission_types" => %w[online_quiz] })
+      write("app/models/assignment.rb", "class Assignment < ActiveRecord::Base\nend\n")
+      write("app/controllers/things_controller.rb", File.read(File.join(root, "app/controllers/things_controller.rb")).sub("render json: {}", "render json: assignment_json(x)"))
+      write("lib/api/v1/assignment.rb", <<~RUBY)
+        module Api::V1::Assignment
+          API_ALLOWED_SUBMISSION_TYPES = ["online_quiz", "wiki_page"].freeze
+          def assignment_json(x); {}; end
+        end
+      RUBY
+      write("app/controllers/application_controller.rb", "class ApplicationController\n  include Api::V1::Assignment\nend\n")
+
+      expect(values_of("Assignment", "submission_types")).to eq ["mined", %w[online_quiz wiki_page]]
+      expect(unscoped_of("Assignment", "submission_types")).to eq []
     end
 
     it "looks across the tree only when the model's files have nothing" do
@@ -193,6 +214,68 @@ describe ApiDocsAudit::EnumValues do
       write("app/models/gadget.rb", "class Gadget < ActiveRecord::Base\n  def a; kind == \"square\"; end\nend\n")
 
       expect(values_of("Widget", "kind")).to eq ["mined", %w[round]]
+    end
+
+    it "reports values only the tree holds as notes" do
+      document("FeatureFlag" => { "state" => %w[on] })
+      write("app/models/feature_flag.rb", "class FeatureFlag < ActiveRecord::Base\nend\n")
+      write("app/models/submission.rb", "class Submission < ActiveRecord::Base\n  def a; self.state = \"graded\"; end\nend\n")
+
+      expect(values_of("FeatureFlag", "state")).to eq ["mined", []]
+      expect(enum_values.findings.map { |finding| finding.to_h.slice(:kind, :apply, :observed) })
+        .to eq [{ kind: "unscoped_value", apply: "note", observed: "graded" }]
+      expect(described_class::NOTE_KINDS).to include("unscoped_value")
+    end
+  end
+
+  describe "constant references" do
+    before do
+      document("FeatureFlag" => { "state" => %w[off on allowed allowed_on] })
+      write("lib/feature.rb", <<~RUBY)
+        class Feature
+          STATE_OFF = "off"
+          STATE_ON = "on"
+          STATE_DEFAULT_OFF = "allowed"
+          STATE_DEFAULT_ON = "allowed_on"
+          STATE_HIDDEN = "hidden"
+          VALID_STATES = [STATE_ON, STATE_DEFAULT_OFF, STATE_DEFAULT_ON, STATE_HIDDEN].freeze
+        end
+      RUBY
+      write("app/models/submission.rb", "class Submission < ActiveRecord::Base\n  def a; self.state = \"graded\"; end\nend\n")
+    end
+
+    it "resolves constants a comparison names, and the referenced class's constants named after the field" do
+      write("app/models/feature_flag.rb", <<~RUBY)
+        class FeatureFlag < ActiveRecord::Base
+          def a; state == Feature::STATE_ON; end
+          def b; [Feature::STATE_OFF, Feature::STATE_ON].include?(state); end
+        end
+      RUBY
+
+      expect(values_of("FeatureFlag", "state")).to eq ["mined", %w[allowed allowed_on hidden off on]]
+      expect(enum_values.findings.map { |finding| finding.to_h.slice(:kind, :evidence, :observed) })
+        .to eq [{ kind: "undocumented_value", evidence: "mined", observed: "hidden" }]
+    end
+
+    it "resolves a constant in the file's own class" do
+      write("app/models/feature_flag.rb", <<~RUBY)
+        class FeatureFlag < ActiveRecord::Base
+          HIDDEN = "hidden"
+          INITIAL_STATE = [HIDDEN, "on"].freeze
+        end
+      RUBY
+
+      expect(values_of("FeatureFlag", "state")).to eq ["mined", %w[hidden on]]
+    end
+
+    it "gives nothing for an array holding something that isn't a constant" do
+      write("app/models/feature_flag.rb", <<~RUBY)
+        class FeatureFlag < ActiveRecord::Base
+          INITIAL_STATE = [Feature::STATE_ON, current].freeze
+        end
+      RUBY
+
+      expect(values_of("FeatureFlag", "state")).to eq ["mined", []]
     end
   end
 end

@@ -9,8 +9,9 @@
 #                      nullable model reference, keys that are ids or a
 #                      response with no body
 #   not_returned       a value the code holds that the API filters out or
-#                      renames, or a value mined from another field with the
-#                      same name
+#                      renames; an undocumented_value entry names the value
+#                      (observed), and a recorded response holding it
+#                      overrules the entry
 #   needs_description  added from responses, still without a description; a
 #                      to-do list that never matches a finding
 - model: AccessToken
@@ -3618,10 +3619,6 @@
   field: name
   reason: unverifiable
 - kind: unseen_field
-  model: LtiFeatureFlag
-  field: name
-  reason: unverifiable
-- kind: unseen_field
   model: FederatedAttributesConfig
   field: admin_roles
   reason: unverifiable
@@ -3700,6 +3697,10 @@
 - kind: unseen_field
   model: LineItem
   field: https://canvas.instructure.com/lti/submission_type
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: name
   reason: unverifiable
 - kind: unseen_field
   model: Lti_LaunchSettings
@@ -4009,56 +4010,11 @@
   model: WebZipExport
   field: zip_attachment
   reason: unverifiable
-# Values mined from other fields of the same name
+# type: :exact is an option to SisPseudonym.for, not a channel type
 - kind: undocumented_value
-  evidence: mined
-  model: AccountNotification
-  field: icon
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: Collaborator
-  field: type
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
   model: CommunicationChannel
   field: type
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: ContextExternalTool
-  field: version
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: ContextExternalToolPlacement
-  field: default
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: ContextExternalToolPlacement
-  field: display_type
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: ContextExternalToolPlacement
-  field: visibility
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: Group
-  field: role
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: FeatureFlag
-  field: context_type
-  reason: not_returned
-- kind: undocumented_value
-  evidence: mined
-  model: FeatureFlag
-  field: state
+  observed: exact
   reason: not_returned
 # States lib/api/v1/content_migration.rb and the course API rename
 - kind: undocumented_value

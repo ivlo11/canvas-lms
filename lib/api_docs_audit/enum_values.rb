@@ -26,14 +26,21 @@ module ApiDocsAudit
   # (design D2, D3). A documented model is matched to the Canvas model class of
   # the same name and its ancestors. A field's values are declared when the
   # model declares them (a workflow, an inclusion validator, an enum), and mined
-  # otherwise: string literals assigned to or compared with the field, and
-  # constants named after it.
+  # otherwise: string literals, and constants that hold them, assigned to or
+  # compared with the field, and constants named after it. Values only a search
+  # of the whole tree finds are kept apart as unscoped: they are often another
+  # model's, so they are notes rather than findings.
   class EnumValues
-    Values = Struct.new(:values, :source) # rubocop:disable Lint/StructNewOverride
-    # Finding kinds that are counted, and never fail a check (design D4)
-    NOTE_KINDS = %w[unchecked_enum unsourced_value].freeze
+    Values = Struct.new(:values, :source, :unscoped) # rubocop:disable Lint/StructNewOverride
+    # Finding kinds that are counted, and never fail a check (design D4;
+    # unscoped_value: tighten-enum-value-exceptions D2)
+    NOTE_KINDS = %w[unchecked_enum unsourced_value unscoped_value].freeze
 
     MODEL_ROOTS = %w[app/models app/models/concerns].freeze
+    # Where a class a constant path names is looked for
+    CLASS_ROOTS = %w[app/models app/models/concerns lib app/controllers app/controllers/concerns].freeze
+    # How many constants deep a value is followed
+    CONSTANT_DEPTH = 4
     # Where a constant named after a field is looked for when the scoped files
     # have none
     TREE = %w[app lib].freeze
@@ -59,6 +66,7 @@ module ApiDocsAudit
       @model_files = {}
       @values = {}
       @literals = {}
+      @referenced = {}
       @tree_index = nil
     end
 
@@ -95,8 +103,11 @@ module ApiDocsAudit
         next fields.keys.map { |field| finding("unchecked_enum", "note", nil, model, field) } unless model_files(model)
 
         values(model).flat_map do |field, found|
+          documented = fields[field].join("|")
           (found.values - fields[field]).map do |value|
-            finding("undocumented_value", "review", found.source, model, field, documented: fields[field].join("|"), observed: value)
+            finding("undocumented_value", "review", found.source, model, field, documented:, observed: value)
+          end + (found.unscoped.to_a - fields[field]).map do |value|
+            finding("unscoped_value", "note", "tree", model, field, documented:, observed: value)
           end
         end
       end
@@ -182,10 +193,10 @@ module ApiDocsAudit
       declared = declared_values(files)
       documented[model].keys.each_with_object({}) do |field, found|
         if declared[field]&.any?
-          found[field] = Values.new(declared[field].uniq.sort, "declared")
+          found[field] = Values.new(declared[field].uniq.sort, "declared", [])
         else
-          mined = mined_values(model, field, files)
-          found[field] = Values.new(mined, "mined") if mined.any?
+          mined, unscoped = mined_values(model, field, files)
+          found[field] = Values.new(mined, "mined", unscoped) if mined.any? || unscoped.any?
         end
       end
     end
@@ -208,13 +219,13 @@ module ApiDocsAudit
       [path] + parents.compact.flat_map { |parent| ancestry(parent, visited) }
     end
 
-    def resolve(name, unit)
+    def resolve(name, unit, roots = MODEL_ROOTS)
       return nil unless name
 
       spaces = unit.namespaces.flat_map { |space| space.split("::") }
       candidates = spaces.size.downto(0).map { |size| underscore((spaces.first(size) + [name]).join("::")) }
       candidates.uniq.each do |candidate|
-        MODEL_ROOTS.each do |search_root|
+        roots.each do |search_root|
           path = "#{search_root}/#{candidate}.rb"
           return path if exists?(path)
         end
@@ -284,13 +295,35 @@ module ApiDocsAudit
 
     # Mined values (D3 step 2)
 
+    # [scoped values, values only the tree-wide search finds]. The tree is
+    # searched for literals, or for constants, only when the scoped files hold
+    # none of that kind.
     def mined_values(model, field, files)
-      scoped = (files + reached_files(model)).uniq
-      literals = scoped.flat_map { |path| literals_in(path)[field] || [] }
-      literals = tree_index(:literals).fetch(field, []).flat_map { |path| literals_in(path)[field] || [] } if literals.empty?
-      constants = scoped.flat_map { |path| field_constants(path, field) }
-      constants = tree_constants(field) if constants.empty?
-      (literals + constants).select { |value| EnumFields.value?(value) }.uniq.sort
+      scoped_files = (files + reached_files(model)).uniq
+      literals = scoped_files.flat_map { |path| literals_in(path)[field] || [] }
+      tree = literals.empty? ? tree_index(:literals).fetch(field, []).flat_map { |path| literals_in(path)[field] || [] } : []
+      constants = scoped_files.flat_map { |path| field_constants(path, field) } + referenced_constants(scoped_files, field)
+      tree += tree_constants(field) if constants.empty?
+      scoped = enum_strings(literals + constants)
+      [scoped, enum_strings(tree) - scoped]
+    end
+
+    def enum_strings(values)
+      values.select { |value| EnumFields.value?(value) }.uniq.sort
+    end
+
+    # Constants named after the field, singular or plural, in the classes a
+    # scoped file compares or assigns the field with a constant of:
+    # state == Feature::STATE_ON reads Feature::VALID_STATES (D3)
+    def referenced_constants(paths, field)
+      classes = paths.flat_map do |path|
+        literals_in(path)
+        @referenced[path].fetch(field, []).map { |name| [name, path] }
+      end
+      classes.uniq.flat_map do |name, path|
+        file = class_file(name, path)
+        file ? field_constants(file, field, plural: true) : []
+      end.uniq
     end
 
     def trace(action)
@@ -298,39 +331,76 @@ module ApiDocsAudit
     end
 
     # { field => literal values } assigned to or compared with each name
+    # { field => literal values } assigned to or compared with each name. Also
+    # records, per field, the classes whose constants give it a value.
     def literals_in(path)
       @literals[path] ||= begin
         found = Hash.new { |hash, field| hash[field] = [] }
+        referenced = Hash.new { |hash, field| hash[field] = Set.new }
         CodeIndex.walk(sexp(path)) do |node|
-          field, value = literal_use(node)
-          found[field].concat(literal_values(value) || []) if field
+          field, value = literal_use(node, path)
+          next unless field
+
+          found[field].concat(literal_values(value, path) || [])
+          constant_classes(value).each { |name| referenced[field] << name }
         end
+        @referenced[path] = referenced
         found
       end
     end
 
-    def literal_use(node)
+    def literal_use(node, path)
       case node[0]
       when :assign, :opassign then [field_name(node[1]), node.last]
       when :assoc_new then [label(node[1]), node[2]]
       when :binary
         return nil unless %i[== !=].include?(node[2])
 
-        literal_values(node[3]) ? [field_name(node[1]), node[3]] : [field_name(node[3]), node[1]]
+        literal_values(node[3], path) ? [field_name(node[1]), node[3]] : [field_name(node[3]), node[1]]
+      when :method_add_arg then inclusion_use(node, path)
       end
     end
 
-    def field_constants(path, field)
+    # [A, B].include?(field)
+    def inclusion_use(node, path)
+      call = node[1]
+      return nil unless call.is_a?(Array) && call[0] == :call && CodeIndex.name_of(call[3]) == "include?"
+
+      args = node[2]
+      args = args[1] if args.is_a?(Array) && args[0] == :arg_paren
+      args = args[1] if args.is_a?(Array) && args[0] == :args_add_block
+      return nil unless args.is_a?(Array) && args.size == 1 && call[1].is_a?(Array) && call[1][0] == :array
+
+      field = field_name(args.first)
+      (field && literal_values(call[1], path)) ? [field, call[1]] : nil
+    end
+
+    # The classes named by constant paths under a value: Feature for
+    # Feature::STATE_ON
+    def constant_classes(node)
+      names = []
+      CodeIndex.walk(node) do |item|
+        next unless item[0] == :const_path_ref
+
+        name = CodeIndex.const_name(item)
+        names << name.split("::")[0..-2].join("::") if name&.include?("::")
+      end
+      names.uniq
+    end
+
+    def field_constants(path, field, plural: false)
       @index.unit(path).constants.flat_map do |name, value|
-        constant_for?(name, field) ? (literal_values(unwrap(value)) || []) : []
+        constant_for?(name, field, plural:) ? (literal_values(unwrap(value), path) || []) : []
       end
     end
 
     # A constant whose name ends with the field's words, as whole words:
-    # API_ALLOWED_SUBMISSION_TYPES for submission_types, not for submission_type
-    def constant_for?(name, field)
+    # API_ALLOWED_SUBMISSION_TYPES for submission_types, not for submission_type.
+    # plural: a referenced class's VALID_STATES counts for state.
+    def constant_for?(name, field, plural: false)
       wanted = field.upcase
-      name == wanted || name.end_with?("_#{wanted}")
+      names = plural ? [wanted, "#{wanted}S"] : [wanted]
+      names.any? { |item| name == item || name.end_with?("_#{item}") }
     end
 
     def tree_constants(field)
@@ -429,13 +499,68 @@ module ApiDocsAudit
       node
     end
 
-    # Strings in a literal string, symbol or array of them; nil otherwise
-    def literal_values(node)
+    # Strings in a literal string, symbol or array of them; nil otherwise. With
+    # the path the node is in, a constant, or an array element that is one,
+    # gives the strings the constant holds (D3).
+    def literal_values(node, path = nil, depth = 0)
+      return constant_values(node, path, depth) if path && constant_ref?(node)
       return nil unless node.is_a?(Array) && %i[string_literal symbol_literal array].include?(node[0])
+
+      if path && node[0] == :array
+        items = Array(node[1])
+        if items.any? { |item| constant_ref?(item) }
+          values = items.map { |item| literal_values(item, path, depth) }
+          return values.all? ? values.flatten : nil
+        end
+      end
 
       literal = true
       CodeIndex.walk(node) { |item| literal = false if NON_LITERAL.include?(item[0]) }
       literal ? CodeIndex.strings(node) : nil
+    end
+
+    def constant_ref?(node)
+      return false unless node.is_a?(Array)
+
+      case node[0]
+      when :var_ref then node[1].is_a?(Array) && node[1][0] == :@const
+      when :const_path_ref, :top_const_ref then true
+      else false
+      end
+    end
+
+    # The strings the constant a reference names holds: in the file, its
+    # namespaces, or the class a Klass::NAME path names
+    def constant_values(node, path, depth)
+      return nil if depth >= CONSTANT_DEPTH
+
+      name = CodeIndex.const_name(node)
+      return nil unless name
+
+      *owner, last = name.split("::")
+      found = constant_node(owner.join("::"), last, path)
+      found && literal_values(unwrap(found[0]), found[1], depth + 1)
+    end
+
+    # [value node, file] for a constant named in the file at path
+    def constant_node(owner, name, path)
+      files = if owner.empty?
+                unit = @index.unit(path)
+                [path] + unit.namespaces.filter_map { |space| class_file(space, path) }
+              else
+                [class_file(owner, path)].compact
+              end
+      files.each do |file|
+        value = @index.unit(file).constants[name]
+        return [value, file] if value
+      end
+      nil
+    end
+
+    def class_file(name, path)
+      return path if @index.unit(path).namespaces.last == name
+
+      resolve(name, @index.unit(path), CLASS_ROOTS)
     end
 
     # A literal, or the constant it names: in the model's files, then lib/api/v1

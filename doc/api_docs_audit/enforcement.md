@@ -48,13 +48,21 @@ needs no mapping file: each documented enum finds its values by itself.
    validator, and `enum` keys.
 3. Otherwise the lint collects the string literals the code assigns to the field or
    compares with it, and string arrays in constants whose name contains the field
-   name, such as `API_ALLOWED_SUBMISSION_TYPES`. It looks in the model's files and
-   in the helpers, serializers and controllers behind actions that return the
-   model first, and searches more widely only when they find nothing.
+   name, such as `API_ALLOWED_SUBMISSION_TYPES`. A constant counts for the
+   strings it holds, including through other constants:
+   `VALID_STATES = [STATE_ON, STATE_HIDDEN]` gives `on` and `hidden`. When the
+   code compares or assigns the field with another class's constant, such as
+   `state == Feature::STATE_ON`, that class's constants named after the field,
+   singular or plural, count too. The lint looks in the model's files and in the
+   helpers, serializers and controllers behind actions that return the model.
+4. When those files hold no literals, or no field-named constants, the lint
+   searches all of `app` and `lib`. Values only that search finds are often
+   another model's, so they are noted as `unscoped_value` and never fail.
 
 A value the code has and the docs lack is an `undocumented_value` finding. A
 documented value no code or response holds is noted as `unsourced_value` and
-never fails. As for other findings, the lint reports only what the change
+never fails. When you run a sweep, read the `unscoped_value` notes: one may be a
+real value the model's own files set through code the lint doesn't follow. As for other findings, the lint reports only what the change
 introduces, so a value added upstream names every documented enum it leaves out
 of date.
 
@@ -166,7 +174,11 @@ Besides the checks above, the audit reports two findings that need responses:
 it, and with `db/structure.sql` empty, column types come from `db/migrate`. The audit
 writes `tmp/api_docs_audit/findings.json` and exits non-zero when a finding isn't
 in the exceptions file. It also lists entries that no longer match any finding, so
-the file can shrink.
+the file can shrink. A recorded response overrules a `not_returned` entry: when a
+response holds the value an entry says the API never sends, the audit reports
+`contradicted_exception` for the entry, doesn't let it list the response's
+finding, and exits non-zero. A run on current evidence ends with nothing
+unlisted, so any finding it reports is new.
 
 4. Apply the fixes. `script/api_docs_sweep` prints what it would change and writes
    only with `--apply`. It edits only the value it changes, so layout and
@@ -205,8 +217,9 @@ Every entry needs a reason:
 - `not_returned`: a value the code holds that the API never sends, because the
   response renames it (a course's `created` and `claimed` states, returned as
   `unpublished`, or a content migration's `exporting`, returned as `running`) or
-  filters it out. Also used for a value collected from another field with the same
-  name, listed with `evidence: mined` so a value a response shows still fails.
+  filters it out. An `undocumented_value` entry names the value as `observed`, so
+  it never mutes other values of the field. A response that shows the value
+  overrules the entry (see the full audit).
 - `needs_description`: a field added from responses that still needs a description.
   These entries are a to-do list and never cover a finding.
 
@@ -220,5 +233,5 @@ finding's value:
   reason: internal
 ```
 
-Any check that loads a file with an entry missing a valid reason fails and names
-that entry.
+Any check that loads a file with an entry missing a valid reason, or an
+`undocumented_value` entry without `observed`, fails and names that entry.

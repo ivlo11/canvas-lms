@@ -14,7 +14,9 @@
 # documented field, integer fields whose column or code makes them floats,
 # timestamp columns documented as plain strings, and model names defined twice. Exits non-zero when a finding isn't listed in
 # lib/api_docs_audit/exceptions.yml, other than unchecked_enum and
-# unsourced_value notes, and lists entries that match nothing.
+# unsourced_value notes, and lists entries that match nothing. A not_returned
+# entry for a value a recorded response holds is reported as
+# contradicted_exception, and doesn't list that response's finding.
 
 require "fileutils"
 require "json"
@@ -98,6 +100,8 @@ number_types = ApiDocsAudit::NumberTypes.new(docs:, values: enum_values, columns
 timestamp_types = ApiDocsAudit::TimestampTypes.new(docs:, columns:)
 all_findings = comparison.findings + enum_values.findings + enum_values.unsourced(comparison.seen_values) +
                number_types.findings + number_types.duplicates + timestamp_types.findings
+exceptions = ApiDocsAudit::Exceptions.load
+all_findings += ApiDocsAudit::Exceptions.contradiction_findings(exceptions.contradicted(all_findings))
 
 actions = docs.actions.map do |action|
   trace = traces[action.key] || {}
@@ -129,13 +133,12 @@ File.write(options[:output], JSON.pretty_generate(docs_ref: options[:docs_ref], 
 puts JSON.pretty_generate(summary)
 puts "findings written to #{options[:output]}"
 
-exceptions = ApiDocsAudit::Exceptions.load
 unlisted = exceptions.unlisted(all_findings).reject { |finding| ApiDocsAudit::EnumValues::NOTE_KINDS.include?(finding.kind) }
 stale = exceptions.stale(all_findings)
 puts "#{stale.size} exceptions entries match no finding; remove them:" if stale.any?
 stale.each { |entry| puts "  #{entry.to_json}" }
 puts "#{unlisted.size} findings are not in #{ApiDocsAudit::Exceptions::PATH}:" if unlisted.any?
-unlisted.each { |finding| puts "  #{finding.to_h.slice(:kind, :action, :model, :field).to_json}" }
+unlisted.each { |finding| puts "  #{finding.to_h.slice(:kind, :action, :model, :field, :observed).compact.to_json}" }
 if options[:role]
   verified = docs.actions.select { |action| evidence.responses(action.key, role: options[:role]).any? }
   puts "#{verified.size} actions verified for #{options[:role]}:"
