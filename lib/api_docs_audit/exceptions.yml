@@ -3343,8 +3343,180 @@
   field: text_after_answers
   reason: unverifiable
 - kind: unseen_field
+  model: Assignment
+  field: ab_guid
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: access_code
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: all_dates_count
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: allowed_extensions
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: assignment_id
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: assignment_visibility
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: bucket
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: can_edit
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: can_submit
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: can_update
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: external_tool_tag_attributes
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: freeze_on_copy
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: frozen
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: frozen_attributes
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: has_peer_review_submissions
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: is_quiz_lti_assignment
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: lockdown_browser_monitor_data
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: migration_id
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: mobile_url
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: needs_grading_count_by_section
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: peer_review_across_sections
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: peer_review_count
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: peer_review_sub_assignment
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: peer_review_submission_required
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: peer_reviews_assign_at
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: permissions
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: question_count
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: quiz_type
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: require_lockdown_browser_for_results
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: require_lockdown_browser_monitor
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: score_statistics
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: settings
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: submission
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: url
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: vericite_enabled
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: vericite_settings
+  reason: unverifiable
+- kind: unseen_field
+  model: Assignment
+  field: webhook_info
+  reason: unverifiable
+- kind: unseen_field
+  model: AssignmentDate
+  field: availability_status
+  reason: unverifiable
+- kind: unseen_field
+  model: AssignmentDate
+  field: can_edit
+  reason: unverifiable
+- kind: unseen_field
+  model: AssignmentDate
+  field: in_closed_grading_period
+  reason: unverifiable
+- kind: unseen_field
   model: AssignmentExtension
   field: assignment_id
+  reason: unverifiable
+- kind: unseen_field
+  model: AssignmentOverride
+  field: noop_id
+  reason: unverifiable
+- kind: unseen_field
+  model: AssignmentRubricRating
+  field: color
+  reason: unverifiable
+- kind: unseen_field
+  model: AssignmentRubricRating
+  field: mastery
   reason: unverifiable
 - kind: unseen_field
   model: Avatar
@@ -3551,6 +3723,42 @@
   field: reset_to
   reason: unverifiable
 - kind: unseen_field
+  model: CourseReport
+  field: attachment
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReport
+  field: current_line
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReport
+  field: message
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReport
+  field: report
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReport
+  field: run_time
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReport
+  field: user
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReportParameters
+  field: enrollment_term_id
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReportParameters
+  field: error
+  reason: unverifiable
+- kind: unseen_field
+  model: CourseReportParameters
+  field: param
+  reason: unverifiable
+- kind: unseen_field
   model: DeveloperKey
   field: updated_at
   reason: unverifiable
@@ -3561,6 +3769,50 @@
 - kind: unseen_field
   model: DiscussionTopic
   field: expand_locked
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: computed_current_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: computed_current_letter_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: computed_current_score
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: computed_final_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: computed_final_score
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: current_grading_period_id
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: current_grading_period_title
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: current_period_computed_current_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: current_period_computed_current_score
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: current_period_computed_final_grade
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: current_period_computed_final_score
   reason: unverifiable
 - kind: unseen_field
   model: Enrollment
@@ -3588,11 +3840,23 @@
   reason: unverifiable
 - kind: unseen_field
   model: Enrollment
+  field: has_grading_periods
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: multiple_grading_periods_enabled
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
   field: override_grade
   reason: unverifiable
 - kind: unseen_field
   model: Enrollment
   field: override_score
+  reason: unverifiable
+- kind: unseen_field
+  model: Enrollment
+  field: totals_for_all_grading_periods_option
   reason: unverifiable
 - kind: unseen_field
   model: Enrollment
@@ -3617,6 +3881,26 @@
 - kind: unseen_field
   model: EpubExport
   field: name
+  reason: unverifiable
+- kind: unseen_field
+  model: FeatureFlag
+  field: applies_to
+  reason: unverifiable
+- kind: unseen_field
+  model: FeatureFlag
+  field: autoexpand
+  reason: unverifiable
+- kind: unseen_field
+  model: FeatureFlag
+  field: beta
+  reason: unverifiable
+- kind: unseen_field
+  model: FeatureFlag
+  field: description
+  reason: unverifiable
+- kind: unseen_field
+  model: FeatureFlag
+  field: display_name
   reason: unverifiable
 - kind: unseen_field
   model: FederatedAttributesConfig
@@ -3699,8 +3983,92 @@
   field: https://canvas.instructure.com/lti/submission_type
   reason: unverifiable
 - kind: unseen_field
+  model: LtiAccount
+  field: course_count
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: course_template_id
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: default_group_storage_quota_mb
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: default_storage_quota_mb
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: default_user_storage_quota_mb
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: global_id
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: horizon_account
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: integration_id
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: lti_guid
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: services
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: sis_account_id
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: sis_import_id
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: site_admin
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiAccount
+  field: sub_account_count
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: context_id
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: context_type
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: hidden
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: locked
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: locking_account_id
+  reason: unverifiable
+- kind: unseen_field
   model: LtiFeatureFlag
   field: name
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: parent_state
+  reason: unverifiable
+- kind: unseen_field
+  model: LtiFeatureFlag
+  field: transitions
   reason: unverifiable
 - kind: unseen_field
   model: Lti_LaunchSettings
@@ -3847,6 +4215,10 @@
   field: webvtt_content
   reason: unverifiable
 - kind: unseen_field
+  model: Module
+  field: workflow_state
+  reason: unverifiable
+- kind: unseen_field
   model: MultipleGradeableStudent
   field: fake_student
   reason: unverifiable
@@ -3923,8 +4295,104 @@
   field: weight
   reason: unverifiable
 - kind: unseen_field
+  model: Report
+  field: course_id
+  reason: unverifiable
+- kind: unseen_field
+  model: Report
+  field: report_type
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: accounts
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: course_id
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: courses
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: end_at
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: enrollment_ids
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: enrollment_state
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: enrollments
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: groups
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: include_deleted
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: include_enrollment_state
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: order
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: section_ids
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: sections
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: sis_accounts_csv
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: sis_terms_csv
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: start_at
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: terms
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: users
+  reason: unverifiable
+- kind: unseen_field
+  model: ReportParameters
+  field: xlist
+  reason: unverifiable
+- kind: unseen_field
+  model: Result
+  field: assessed_at
+  reason: unverifiable
+- kind: unseen_field
   model: Result
   field: comment
+  reason: unverifiable
+- kind: unseen_field
+  model: Result
+  field: links
+  reason: unverifiable
+- kind: unseen_field
+  model: Result
+  field: passed
   reason: unverifiable
 - kind: unseen_field
   model: Rubric
@@ -3945,6 +4413,18 @@
 - kind: unseen_field
   model: RubricCriteria
   field: learning_outcome_id
+  reason: unverifiable
+- kind: unseen_field
+  model: RubricCriteria
+  field: long_description
+  reason: unverifiable
+- kind: unseen_field
+  model: RubricCriteria
+  field: outcome_id
+  reason: unverifiable
+- kind: unseen_field
+  model: RubricCriteria
+  field: vendor_guid
   reason: unverifiable
 - kind: unseen_field
   model: RubricUsedLocation
@@ -4015,6 +4495,25 @@
   model: CommunicationChannel
   field: type
   observed: exact
+  reason: not_returned
+# The export index and show actions filter copies out with not_for_copy
+- kind: undocumented_value
+  model: ContentExport
+  field: export_type
+  observed: course_copy
+  reason: not_returned
+- kind: undocumented_value
+  model: ContentExport
+  field: export_type
+  observed: master_course_copy
+  reason: not_returned
+# Feature#initialize refuses the disabled state: a disabled feature registers
+# as DISABLED_FEATURE, which applies to no context, and FeatureFlag validates
+# stored states to off, on, allowed and allowed_on
+- kind: undocumented_value
+  model: FeatureFlag
+  field: state
+  observed: disabled
   reason: not_returned
 # States lib/api/v1/content_migration.rb and the course API rename
 - kind: undocumented_value

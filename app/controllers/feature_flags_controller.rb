@@ -116,7 +116,7 @@
 #           "type": "string"
 #         },
 #         "state": {
-#           "description": "The policy for the feature at this context.  can be 'off', 'allowed', 'allowed_on', or 'on'.",
+#           "description": "The policy for the feature at this context.  can be 'off', 'allowed', 'allowed_on', 'on', or 'hidden'. Only site admins see features in the 'hidden' state.",
 #           "example": "allowed",
 #           "type": "string",
 #           "allowableValues": {
@@ -124,7 +124,8 @@
 #               "off",
 #               "allowed",
 #               "allowed_on",
-#               "on"
+#               "on",
+#               "hidden"
 #             ]
 #           }
 #         },
