@@ -113,27 +113,24 @@
 #
 # @model Answer
 #   {
-#     "required": ["answer_text", "answer_weight"],
 #     "properties": {
 #       "id": {
-#         "description": "The unique identifier for the answer.  Do not supply if this answer is part of a new question",
+#         "description": "The unique identifier for the answer.  Do not supply if this answer is part of a new question. A string when the answer was last written with a string id, as a form-encoded request sends.",
 #         "example": 6656,
-#         "type": "integer",
-#         "format": "int64"
+#         "type": ["integer", "string"]
 #       },
 #       "answer_text": {
-#         "description": "The text of the answer.",
+#         "description": "Used when writing an answer. The text of the answer, or the correct result for a formula question. Returned only for question types whose answers are stored as sent, such as essay questions; otherwise read text, or answer for a formula question.",
 #         "example": "Constantinople",
 #         "type": "string"
 #       },
 #       "answer_weight": {
-#         "description": "An integer to determine correctness of the answer. Incorrect answers should be 0, correct answers should be 100.",
+#         "description": "Used when writing an answer. An integer to determine correctness of the answer. Incorrect answers should be 0, correct answers should be 100. Returned only for question types whose answers are stored as sent, such as essay questions, and as a string if it was sent as one; otherwise read weight.",
 #         "example": 100,
-#         "type": "integer",
-#         "format": "int64"
+#         "type": ["integer", "string"]
 #       },
 #       "answer_comments": {
-#         "description": "Specific contextual comments for a particular answer.",
+#         "description": "Used when writing an answer. Specific contextual comments for a particular answer. Returned only for question types whose answers are stored as sent, such as essay questions; otherwise read comments.",
 #         "example": "Remember to check your spelling prior to submitting this answer.",
 #         "type": "string"
 #       },
@@ -143,12 +140,12 @@
 #         "type": "string"
 #       },
 #       "answer_match_left": {
-#         "description": "Used in matching questions.  The static value of the answer that will be displayed on the left for students to match for.",
+#         "description": "Used when writing an answer to a matching question.  The static value of the answer that will be displayed on the left for students to match for. Returned as left.",
 #         "example": "Salt Lake City",
 #         "type": "string"
 #       },
 #       "answer_match_right": {
-#         "description": "Used in matching questions. The correct match for the value given in answer_match_left.  Will be displayed in a dropdown with the other answer_match_right values..",
+#         "description": "Used when writing an answer to a matching question. The correct match for the value given in answer_match_left.  Will be displayed in a dropdown with the other answer_match_right values. Returned as right.",
 #         "example": "Utah",
 #         "type": "string"
 #       },
@@ -195,20 +192,83 @@
 #       "end": {
 #         "description": "Used in numerical questions of type 'range_answer'. The end of the allowed range (inclusive).",
 #         "example": 10,
-#         "type": "integer",
-#         "format": "int64"
+#         "type": "number"
 #       },
 #       "blank_id": {
-#         "description": "Used in fill in multiple blank and multiple dropdowns questions.",
-#         "example": 1170,
+#         "description": "Used in fill in multiple blank and multiple dropdowns questions. The name of the blank the answer belongs to, as written in brackets in the question text.",
+#         "example": "color",
+#         "type": "string"
+#       },
+#       "left": {
+#         "description": "Returned for matching questions. The value displayed on the left for students to match for.",
+#         "example": "Salt Lake City",
+#         "type": "string"
+#       },
+#       "right": {
+#         "description": "Returned for matching questions. The correct match for left.",
+#         "example": "Utah",
+#         "type": "string"
+#       },
+#       "left_html": {
+#         "description": "Returned for matching questions whose left value was written as HTML. The HTML of left.",
+#         "example": "<b>Salt Lake City</b>",
+#         "type": "string"
+#       },
+#       "match_id": {
+#         "description": "Returned for matching questions. The ID of the correct match in the question's matches.",
+#         "example": 6061,
 #         "type": "integer",
 #         "format": "int64"
 #       },
-#       "html": { "type": ["string", "null"] },
-#       "weight": { "type": "number" },
-#       "comments": { "type": "string" },
-#       "comments_html": { "type": "string" },
-#       "text": { "type": "string" }
+#       "answer": {
+#         "description": "Returned for formula questions. The correct result for this set of variables.",
+#         "example": 7.5,
+#         "type": "number"
+#       },
+#       "variables": {
+#         "description": "Returned for formula questions. The value of each variable in this answer.",
+#         "type": "array",
+#         "items": {
+#           "type": "object",
+#           "properties": {
+#             "name": {
+#               "description": "The name of the variable.",
+#               "example": "x",
+#               "type": "string"
+#             },
+#             "value": {
+#               "description": "The value of the variable. A string formatted to the variable's scale, or a number when the question declares no such variable.",
+#               "example": "2.5",
+#               "type": ["string", "number"]
+#             }
+#           }
+#         }
+#       },
+#       "html": {
+#         "description": "The HTML of the answer, for multiple choice, multiple answers and matching questions.",
+#         "example": "<b>Constantinople</b>",
+#         "type": ["string", "null"]
+#       },
+#       "weight": {
+#         "description": "The correctness of the answer: 100 for a correct answer and 0 for an incorrect one. Not returned for matching questions, or to students.",
+#         "example": 100,
+#         "type": "number"
+#       },
+#       "comments": {
+#         "description": "Contextual comments for this answer. Not returned for formula questions, or to students.",
+#         "example": "Remember to check your spelling prior to submitting this answer.",
+#         "type": "string"
+#       },
+#       "comments_html": {
+#         "description": "The HTML of the comments. Not returned for formula questions, or to students.",
+#         "example": "<p>Remember to check your spelling.</p>",
+#         "type": "string"
+#       },
+#       "text": {
+#         "description": "The text of the answer. Not returned for formula questions.",
+#         "example": "Constantinople",
+#         "type": "string"
+#       }
 #     }
 #   }
 #

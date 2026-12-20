@@ -23,7 +23,6 @@
 #     {
 #       "id": "Favorite",
 #       "description": "",
-#       "required": [""],
 #       "properties": {
 #         "context_id": {
 #           "description": "The ID of the object the Favorite refers to",
