@@ -9,7 +9,7 @@ what the API returns. Each one fails only on findings that
 |---|---|---|---|
 | `Lint/ApiDocs` cop | `script/rlint` and the pre-commit hook, on changed controllers; CI on every controller | No | An `@API` action with no `@returns` or with the same `@returns` twice, and `@model` JSON that doesn't parse |
 | `script/api_docs_lint` | CI, and the pre-commit hook when enabled | No | Docs that a change makes disagree with the traced code, enum values the code gives a field that its `allowableValues` leave out, integer fields that hold floats, timestamp columns documented as plain strings, and model names defined twice |
-| Response check | API specs, when `API_DOCS_CHECK` is set | Yes | Fields, types, nulls and enum values a spec response has but the docs don't |
+| Response check | API specs, when `API_DOCS_CHECK` is set | Yes | Fields, types, nulls and enum values a spec response has but the docs don't, and required fields it leaves out |
 | `script/api_docs_audit` | Manually | Recorded responses | All of the above, across every action, plus timestamps seen only in responses and untyped objects that match a model |
 
 ## The cop
@@ -115,16 +115,33 @@ that touch those paths.
 
 With `API_DOCS_CHECK` set, every successful response an API spec gets through
 `raw_api_call` is compared with the action's documentation. An undocumented field,
-a wrong type, an undocumented null, a wrong container, or a value missing from a
-field's `allowableValues` fails the example, naming the action and the field, and
-for a value, the value.
+a wrong type, an undocumented null, a wrong container, a value missing from a
+field's `allowableValues`, or a missing field that the model's `required` list
+names fails the example, naming the action and the field, and for a value, the
+value.
 
 ```sh
 API_DOCS_CHECK=1 bin/rspec spec/apis/v1/conversations_api_spec.rb
 ```
 
-A single response can't show that a documented field is missing, so that's left to
-the full audit, as are timestamps seen only in responses and untyped objects. Responses requested with string ids aren't checked.
+### Required fields
+
+`missing_required` means a successful response held an object of a documented
+model without a field in that model's `required` list. One response is enough to
+report it. Leaving out an optional field says nothing, but `required` is a promise
+about every response, and the generated client rejects the first one that breaks
+it. Remove the field from `required`, or correct its name if Canvas returns the
+same data under another one. Nothing suggests adding a field to `required`: one
+seen in every recorded response still isn't proven to be always there.
+
+An object with no recorded keys, such as the items of an empty list, isn't checked.
+The keys of a list's items are recorded together, so a field that only some items
+leave out isn't seen. Give such items their own example.
+
+A single response can't show that an optional field is never returned, so that's
+left to the full audit, as are timestamps seen only in responses and untyped
+objects. The response check skips responses requested with string ids. The audit
+reads them for `missing_required`, since string ids change types and not keys.
 
 ## The full audit
 

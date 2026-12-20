@@ -66,6 +66,43 @@ describe "API docs check", type: :request do
     end
   end
 
+  describe "required fields" do
+    let(:required) { %w[id nickname] }
+    let(:docs) do
+      FileUtils.mkdir_p(File.join(root, "app/controllers"))
+      File.write(File.join(root, "app/controllers/profile_controller.rb"), <<~RUBY)
+        # @model Profile
+        #   { "required": #{required.to_json},
+        #     "properties": { "id": { "type": "integer" }, "nickname": { "type": "string" } } }
+        class ProfileController < ApplicationController
+          # @API Get user profile
+          # @returns Profile
+          def settings; end
+        end
+      RUBY
+      ApiDocsAudit::DocsParser.new(ApiDocsAudit::Source.new(root:)).parse
+    end
+
+    before do
+      allow(ApiDocsCheck).to receive_messages(enabled?: true, exceptions: ApiDocsAudit::Exceptions.new([{ "kind" => "new_field", "model" => "Profile", "reason" => "internal" }]))
+    end
+
+    it "fails the example on one the response leaves out, naming the action, model and field" do
+      expect { profile_response }.to raise_error(
+        RSpec::Expectations::ExpectationNotMetError,
+        /profile#settings doesn't match.*missing_required: \{"model":"Profile","field":"nickname"/m
+      )
+    end
+
+    context "when the missing field is optional" do
+      let(:required) { %w[id] }
+
+      it "passes" do
+        expect(profile_response["id"]).to be(user.id)
+      end
+    end
+  end
+
   describe "values of documented enum fields" do
     # Profile documents its name with allowed values; its other fields are
     # listed as exceptions so only values are checked
