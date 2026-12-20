@@ -26,7 +26,7 @@
 # @model AssignmentExtension
 #      {
 #        "id": "AssignmentExtension",
-#        "required": ["assignment_id", "user_id"],
+#        "required": ["user_id"],
 #        "properties": {
 #          "assignment_id": {
 #            "description": "The ID of the Assignment the extension belongs to.",

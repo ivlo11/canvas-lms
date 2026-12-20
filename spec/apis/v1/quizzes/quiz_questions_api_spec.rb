@@ -330,6 +330,131 @@ describe Quizzes::QuizQuestionsController, type: :request do
         end
       end
 
+      # Each question is stored by the parser for its type, which names the
+      # answers' keys. With API_DOCS_CHECK set, these also compare the Answer docs.
+      context "answers of each question type" do
+        def answers_of(question_type, answers, **data)
+          question = @quiz.quiz_questions.create!(question_data: { question_type:, question_name: "Question", answers:, **data })
+          read_answers(question)
+        end
+
+        def read_answers(question)
+          raw_api_call(:get,
+                       "/api/v1/courses/#{@course.id}/quizzes/#{@quiz.id}/questions/#{question.id}",
+                       controller: "quizzes/quiz_questions",
+                       action: "show",
+                       format: "json",
+                       course_id: @course.id.to_s,
+                       quiz_id: @quiz.id.to_s,
+                       id: question.id.to_s)
+          assert_status(200)
+          response.parsed_body["answers"]
+        end
+
+        let(:common_keys) { %w[id text comments comments_html weight] }
+
+        it "returns html for a multiple choice question" do
+          answer = answers_of("multiple_choice_question", [{ answer_text: "a", answer_html: "<b>a</b>", answer_weight: 100 }, { answer_text: "b", answer_weight: 0 }]).first
+          expect(answer.keys).to match_array(common_keys + ["html"])
+          expect(answer).to include("text" => "a", "html" => "<b>a</b>", "weight" => 100.0)
+        end
+
+        it "returns html for a multiple answers question" do
+          answer = answers_of("multiple_answers_question", [{ answer_text: "a", answer_html: "<b>a</b>", answer_weight: 100 }]).first
+          expect(answer.keys).to match_array(common_keys + ["html"])
+        end
+
+        it "returns the common keys for a true/false question" do
+          answer = answers_of("true_false_question", [{ answer_text: "True", answer_weight: 100 }, { answer_text: "False", answer_weight: 0 }]).first
+          expect(answer.keys).to match_array(common_keys)
+        end
+
+        it "returns the common keys for a short answer question" do
+          answer = answers_of("short_answer_question", [{ answer_text: "a" }]).first
+          expect(answer.keys).to match_array(common_keys)
+        end
+
+        it "returns the common keys for a missing word question" do
+          answer = answers_of("missing_word_question", [{ answer_text: "a", answer_weight: 100 }], text_after_answers: "after").first
+          expect(answer.keys).to match_array(common_keys)
+        end
+
+        it "returns the blank's name for a fill in multiple blanks question" do
+          answer = answers_of("fill_in_multiple_blanks_question", [{ answer_text: "red", answer_weight: 100, blank_id: "color" }], question_text: "Roses are [color]").first
+          expect(answer.keys).to match_array(common_keys + ["blank_id"])
+          expect(answer["blank_id"]).to eql("color")
+        end
+
+        it "returns the blank's name for a multiple dropdowns question" do
+          answer = answers_of("multiple_dropdowns_question", [{ answer_text: "red", answer_weight: 100, blank_id: "color" }], question_text: "Roses are [color]").first
+          expect(answer.keys).to match_array(common_keys + ["blank_id"])
+          expect(answer["blank_id"]).to eql("color")
+        end
+
+        it "returns both sides, and no weight, for a matching question" do
+          answer = answers_of("matching_question",
+                              [{ answer_match_left: "Utah", answer_match_left_html: "<b>Utah</b>", answer_match_right: "Salt Lake City" }],
+                              matching_answer_incorrect_matches: "Reno").first
+          expect(answer.keys).to match_array(common_keys - ["weight"] + %w[left right left_html html match_id])
+          expect(answer).to include("left" => "Utah", "right" => "Salt Lake City", "match_id" => an_instance_of(Integer))
+        end
+
+        it "returns the values of each kind of numerical answer" do
+          exact, precision, range = answers_of("numerical_question",
+                                               [{ numerical_answer_type: "exact_answer", answer_exact: 4, answer_error_margin: 0.5 },
+                                                { numerical_answer_type: "precision_answer", answer_approximate: 1.25, answer_precision: 3 },
+                                                { numerical_answer_type: "range_answer", answer_range_start: 1, answer_range_end: 10.5 }])
+          expect(exact).to include("exact" => 4.0, "margin" => 0.5)
+          expect(precision).to include("approximate" => 1.25, "precision" => 3)
+          expect(range).to include("start" => 1.0, "end" => 10.5)
+          expect(range.keys).to match_array(common_keys + %w[numerical_answer_type start end])
+        end
+
+        it "returns the answer and its variables, and no text, for a formula question" do
+          answer = answers_of("calculated_question",
+                              [{ answer_text: 7.5, variables: [{ name: "x", value: 2.5 }, { name: "y", value: 5 }] }],
+                              formulas: ["x + y"],
+                              variables: [{ name: "x", min: 1, max: 5, scale: 1 }]).first
+          expect(answer.keys).to match_array(%w[id weight variables answer])
+          # y has no declared scale, so its value isn't formatted
+          expect(answer).to include("answer" => 7.5, "variables" => [{ "name" => "x", "value" => "2.5" }, { "name" => "y", "value" => 5.0 }])
+        end
+
+        it "returns the answers of an essay question as they were sent" do
+          answer = answers_of("essay_question", [{ answer_text: "a", answer_comments: "b", answer_weight: 100 }]).first
+          expect(answer).to eql("answer_text" => "a", "answer_comments" => "b", "answer_weight" => 100)
+        end
+
+        it "returns the answers of a file upload question as they were sent" do
+          answer = answers_of("file_upload_question", [{ answer_text: "a", answer_weight: 100 }]).first
+          expect(answer).to eql("answer_text" => "a", "answer_weight" => 100)
+        end
+
+        # Canvas's own quiz editor sends form-encoded bodies, whose values are all
+        # strings, and some parsers store them as sent
+        context "updated with a form-encoded body" do
+          def update_answer(question_type, answer)
+            question = @quiz.quiz_questions.create!(question_data: { question_type:, question_name: "Question", answers: [{ answer_text: "a", answer_weight: 100 }] })
+            raw_api_call(:put,
+                         "/api/v1/courses/#{@course.id}/quizzes/#{@quiz.id}/questions/#{question.id}",
+                         { controller: "quizzes/quiz_questions", action: "update", format: "json", course_id: @course.id, quiz_id: @quiz.id, id: question.id },
+                         { question: { question_type:, question_text: "Question", answers: { "0" => answer } } })
+            assert_status(200)
+            read_answers(question).first
+          end
+
+          it "returns a string id for a multiple answers question" do
+            answer = update_answer("multiple_answers_question", { id: "1234", answer_text: "a", answer_weight: "100" })
+            expect(answer).to include("id" => "1234", "weight" => 100.0)
+          end
+
+          it "returns a string answer_weight for an essay question" do
+            answer = update_answer("essay_question", { id: "1234", answer_text: "a", answer_weight: "100" })
+            expect(answer).to include("id" => "1234", "answer_weight" => "100")
+          end
+        end
+      end
+
       context "non-existent question" do
         it "returns a not found error message" do
           json = api_call(:get,
@@ -414,6 +539,38 @@ describe Quizzes::QuizQuestionsController, type: :request do
                        quiz_submission_id: @submission.id,
                        quiz_submission_attempt: 1)
           assert_status(200)
+        end
+
+        it "returns only what a student needs to see the choices of a submission's questions" do
+          [
+            { question_type: "multiple_choice_question", answers: [{ answer_text: "a", answer_weight: 100 }] },
+            { question_type: "multiple_dropdowns_question", question_text: "[color]", answers: [{ answer_text: "red", answer_weight: 100, blank_id: "color" }] },
+            { question_type: "matching_question", matching_answer_incorrect_matches: "", answers: [{ answer_match_left: "Utah", answer_match_right: "Salt Lake City" }] },
+            { question_type: "calculated_question", formulas: ["x"], variables: [{ name: "x", min: 1, max: 5, scale: 1 }], answers: [{ answer_text: 2, variables: [{ name: "x", value: 2 }] }] },
+            { question_type: "short_answer_question", answers: [{ answer_text: "a" }] }
+          ].each { |question_data| @quiz.quiz_questions.create!(question_data: { question_name: "Question", **question_data }) }
+          @quiz.generate_quiz_data
+          @quiz.save!
+          submission = @quiz.generate_submission(@student)
+
+          raw_api_call(:get,
+                       "/api/v1/courses/#{@course.id}/quizzes/#{@quiz.id}/questions?quiz_submission_id=#{submission.id}&quiz_submission_attempt=#{submission.attempt}",
+                       controller: "quizzes/quiz_questions",
+                       action: "index",
+                       format: "json",
+                       course_id: @course.id.to_s,
+                       quiz_id: @quiz.id.to_s,
+                       quiz_submission_id: submission.id,
+                       quiz_submission_attempt: submission.attempt)
+          assert_status(200)
+          keys = response.parsed_body.to_h { |question| [question["question_type"], question["answers"]&.first&.keys] }
+          expect(keys).to match(
+            "multiple_choice_question" => match_array(%w[id text html]),
+            "multiple_dropdowns_question" => match_array(%w[id text blank_id]),
+            "matching_question" => match_array(%w[id text]),
+            "calculated_question" => match_array(%w[id variables]),
+            "short_answer_question" => nil
+          )
         end
       end
 

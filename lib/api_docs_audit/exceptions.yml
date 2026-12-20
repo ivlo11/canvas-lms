@@ -109,21 +109,6 @@
   reason: needs_description
 - model: AnonymousProvisionalGradesStatusResponse
   reason: needs_description
-- model: Answer
-  field: comments
-  reason: needs_description
-- model: Answer
-  field: comments_html
-  reason: needs_description
-- model: Answer
-  field: html
-  reason: needs_description
-- model: Answer
-  field: text
-  reason: needs_description
-- model: Answer
-  field: weight
-  reason: needs_description
 - model: ApiRegistration
   reason: needs_description
 - model: AppointmentGroup
@@ -3288,10 +3273,6 @@
   reason: unverifiable
 - kind: unseen_field
   model: Answer
-  field: answer_comments
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
   field: answer_match_left
   reason: unverifiable
 - kind: unseen_field
@@ -3300,43 +3281,7 @@
   reason: unverifiable
 - kind: unseen_field
   model: Answer
-  field: answer_weight
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: approximate
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: blank_id
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: end
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: exact
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: margin
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
   field: matching_answer_incorrect_matches
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: numerical_answer_type
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: precision
-  reason: unverifiable
-- kind: unseen_field
-  model: Answer
-  field: start
   reason: unverifiable
 - kind: unseen_field
   model: Answer
