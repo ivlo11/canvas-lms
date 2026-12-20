@@ -282,6 +282,7 @@ module ApiDocsAudit
       # String-ID responses still prove a key exists
       merged_fields(records, types: false).each_key { |path| note_seen(schema, path) }
       report_new_fields(action, schema, records, roles, trace)
+      report_missing_required(action, schema, records)
       compare_values(action, schema, records, roles)
       note_shapes(schema, records, typed)
     end
@@ -367,6 +368,35 @@ module ApiDocsAudit
         items = seen.fetch("#{path}[]", nil) if observed.include?("array")
         column_type = @columns&.type_for(node[:model], field) if node[:model] && (observed - ["null"]).empty?
         add(action, "new_field", "review", "response", model: node[:model], field:, observed:, roles:, trace_agrees: trace[:keys].to_h.key?(node[:new_field]), items:, column_type:)
+      end
+    end
+
+    # A field its model requires, missing from a recorded object of that model.
+    # One response is enough: required is a promise about every response, and
+    # the client rejects the first one that breaks it. String-ID responses count,
+    # since they change types and not keys. The keys of a list's items are
+    # recorded together, so a key only some items lack isn't seen.
+    def report_missing_required(action, schema, records)
+      missing = Hash.new { |hash, key| hash[key] = [] }
+      records.each do |record|
+        object_keys(record).each do |parts, keys|
+          model = descend(schema, parts)&.dig(:schema, "$ref")
+          next unless model
+
+          (@docs.model_required(model) - keys).each { |field| missing[[@docs.canonical(model), field]] |= [record] }
+        end
+      end
+      missing.sort_by(&:first).each do |(model, field), found|
+        add(action, "missing_required", "review", "response", model:, field:, documented: "required", roles: roles_of(found))
+      end
+    end
+
+    # The keys recorded for each object in a response, by the object's path. An
+    # object with no recorded keys, such as an empty list's item, isn't here.
+    def object_keys(record)
+      record.fields.each_key.with_object(Hash.new { |hash, parts| hash[parts] = [] }) do |path, found|
+        *parent, key = tokens(path)
+        found[parent] << key unless key == "[]"
       end
     end
 

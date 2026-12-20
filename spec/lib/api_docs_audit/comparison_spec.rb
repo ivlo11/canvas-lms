@@ -293,6 +293,67 @@ describe ApiDocsAudit::Comparison do
     end
   end
 
+  describe "missing_required" do
+    let(:model) do
+      <<~RUBY
+        # @model Widget
+        #     {
+        #       "required": ["id"],
+        #       "properties": {
+        #         "id": { "type": "integer" },
+        #         "name": { "type": "string" },
+        #         "gear": { "$ref": "Gear" },
+        #         "gears": { "type": "array", "items": { "$ref": "Gear" } }
+        #       }
+        #     }
+        #
+        # @model Gear
+        #     { "required": ["teeth"], "properties": { "teeth": { "type": "integer" }, "size": { "type": "integer" } } }
+      RUBY
+    end
+
+    def missing(*records)
+      findings(*records).select { |finding| finding.kind == "missing_required" }.map { |finding| finding.to_h.slice(:action, :apply, :model, :field, :roles) }
+    end
+
+    it "reports a required field the items of a list leave out" do
+      expect(missing(record({ "[]" => ["object"], "[].name" => ["string"] })))
+        .to eql([{ action: "widgets#show", apply: "review", model: "Widget", field: "id", roles: ["teacher"] }])
+    end
+
+    it "reports it in a nested model and a list of one, once" do
+      fields = { "[].id" => ["integer"], "[].gear" => ["object"], "[].gear.size" => ["integer"], "[].gears" => ["array"], "[].gears[]" => ["object"], "[].gears[].size" => ["integer"] }
+      expect(missing(record(fields)).map { |finding| finding.slice(:model, :field) }).to eql([{ model: "Gear", field: "teeth" }])
+    end
+
+    it "reports one response among several, with the roles that missed it" do
+      complete = record({ "[].id" => ["integer"] })
+      partial = record({ "[].name" => ["string"] }, role: "student")
+      expect(missing(complete, partial).pluck(:roles)).to eql([["student"]])
+    end
+
+    it "reports it for a string-id response" do
+      expect(missing(record({ "[].name" => ["string"] }, string_ids: true)).pluck(:field)).to eql(["id"])
+    end
+
+    it "says nothing about an optional field" do
+      expect(missing(record({ "[].id" => ["integer"] }))).to be_empty
+    end
+
+    it "says nothing about an object with no recorded keys" do
+      fields = { "[].id" => ["integer"], "[].gear" => ["null"], "[].gears" => ["array"] }
+      expect(missing(record({}), record(fields))).to be_empty
+    end
+
+    context "with a single model documented" do
+      let(:returns) { "@returns Widget" }
+
+      it "reports a required field the top-level object leaves out" do
+        expect(missing(record({ "name" => ["string"] }, container: "object")).pluck(:field)).to eql(["id"])
+      end
+    end
+  end
+
   describe "pagination" do
     it "reports an action that paginates in code but not in the spec" do
       operations = { "Widgets" => { "show" => false, "show_for_courses" => false } }

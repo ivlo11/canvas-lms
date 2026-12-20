@@ -50,8 +50,9 @@ module ApiDocsAudit
       end
     end
 
-    # tag is the name as written, such as Lti::Registration
-    Definition = Struct.new(:name, :file, :line, :end_line, :properties, :malformed, :tag)
+    # tag is the name as written, such as Lti::Registration. required lists the
+    # properties documented as always present.
+    Definition = Struct.new(:name, :file, :line, :end_line, :properties, :malformed, :tag, :required)
 
     # container is :list, :object, :union, :scalar, :prose or :none. schema, when
     # present, is in @model property form, with $ref for models.
@@ -69,15 +70,21 @@ module ApiDocsAudit
     # The properties of the @model at lines[index], or nil when its JSON is
     # malformed, and the index of the line after it
     def self.model_at(lines, index)
+      schema, last = schema_at(lines, index)
+      [schema&.fetch("properties", {}), last]
+    end
+
+    # The whole schema of the @model at lines[index], as model_at reads it
+    def self.schema_at(lines, index)
       last = index + 1
       last += 1 while last < lines.size && lines[last].match?(COMMENT) && !lines[last].match?(ANY_TAG)
       body = lines[(index + 1)...last].map { |line| line.sub(/\A\s*#/, "") }.join("\n")
-      properties = begin
-        JSON.parse(body.gsub("::", "_")).fetch("properties", {})
-      rescue JSON::ParserError, TypeError
+      schema = begin
+        JSON.parse(body.gsub("::", "_"))
+      rescue JSON::ParserError
         nil
       end
-      [properties, last]
+      [schema.is_a?(Hash) ? schema : nil, last]
     end
 
     # Whether an action's comments give its response: a @returns, or an
@@ -111,8 +118,12 @@ module ApiDocsAudit
     # The properties the generator ends up with: it stores models by name, so
     # the last definition read wins
     def model_properties(name)
-      definition = definitions[canonical(name)]&.reverse&.find { |item| !item.malformed }
-      definition&.properties
+      definition_of(name)&.properties
+    end
+
+    # The fields the same definition documents as always present
+    def model_required(name)
+      definition_of(name)&.required || []
     end
 
     def model?(name)
@@ -128,6 +139,10 @@ module ApiDocsAudit
     end
 
     private
+
+    def definition_of(name)
+      definitions[canonical(name)]&.reverse&.find { |item| !item.malformed }
+    end
 
     def parse_controller(path, text)
       lines = text.lines
@@ -152,9 +167,10 @@ module ApiDocsAudit
     end
 
     def parse_model(path, lines, index, name)
-      properties, last = self.class.model_at(lines, index)
-      malformed = properties.nil?
-      @definitions[canonical(name)] << Definition.new(canonical(name), path, index + 1, last, properties || {}, malformed, name)
+      schema, last = self.class.schema_at(lines, index)
+      malformed = schema.nil?
+      schema ||= {}
+      @definitions[canonical(name)] << Definition.new(canonical(name), path, index + 1, last, schema.fetch("properties", {}), malformed, name, Array(schema["required"]))
     end
 
     def parse_docs_schema(path, text)
@@ -163,7 +179,7 @@ module ApiDocsAudit
 
       name = schema["id"] || File.basename(path, ".rb").capitalize
       line = text.lines.index { |item| item.include?("def self.schema") }.to_i + 1
-      @definitions[canonical(name)] << Definition.new(canonical(name), path, line, line, schema.fetch("properties", {}), false, name)
+      @definitions[canonical(name)] << Definition.new(canonical(name), path, line, line, schema.fetch("properties", {}), false, name, Array(schema["required"]))
     end
 
     def literal_schema(node)

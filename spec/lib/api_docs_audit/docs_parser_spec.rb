@@ -180,6 +180,33 @@ describe ApiDocsAudit::DocsParser do # rubocop:disable RSpec/MultipleDescribes
       RUBY
       expect(docs.model_properties("Schemas::Docs::Gadget")).to eql("size" => { "type" => "integer", "example" => 1 })
     end
+
+    it "keeps the required list of a @model comment" do
+      write("app/controllers/a_controller.rb", <<~RUBY)
+        # @model Widget
+        #     { "required": ["id", "name"], "properties": { "id": { "type": "integer" } } }
+      RUBY
+      expect(docs.model_required("Widget")).to eql(%w[id name])
+    end
+
+    it "keeps the required list of a lib/schemas/docs class" do
+      write("lib/schemas/docs/gadget.rb", <<~RUBY)
+        module Schemas::Docs
+          class Gadget < Schemas::Base
+            def self.schema
+              { id: "Gadget", required: ["size"], properties: { size: { type: "integer" } } }
+            end
+          end
+        end
+      RUBY
+      expect(docs.model_required("Gadget")).to eql(["size"])
+    end
+
+    it "requires nothing of a model with no list, or of an unknown one" do
+      write("app/controllers/a_controller.rb", widget_model)
+      expect(docs.model_required("Widget")).to eql([])
+      expect(docs.model_required("Sprocket")).to eql([])
+    end
   end
 
   describe ".returns_documented?" do

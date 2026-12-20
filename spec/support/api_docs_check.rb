@@ -20,8 +20,8 @@
 # Compares each successful response an API spec gets through raw_api_call with
 # the action's documentation, and fails the example on a contradiction the
 # exceptions file doesn't list (design D7). Runs only when API_DOCS_CHECK is
-# set. Findings one response can't show, such as a documented field it leaves
-# out, aren't checked.
+# set. A required field the response leaves out is a contradiction. An optional
+# one isn't, so documented fields that are never seen are left to the audit.
 module ApiDocsCheck
   CHECKED_KINDS = %w[
     new_field
@@ -33,6 +33,7 @@ module ApiDocsCheck
     missing_returns_model_fits
     missing_returns_no_model
     undocumented_value
+    missing_required
   ].freeze
 
   class << self
